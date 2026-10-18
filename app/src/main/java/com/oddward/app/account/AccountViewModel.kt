@@ -30,11 +30,19 @@ data class AccountUiState(
     val identity: AuthIdentity? = null, val config: AccountConfig? = null, val account: Account? = null,
     val nameAvailability: NameAvailability = NameAvailability.Unknown,
     val savingProfile: Boolean = false,
+    val sessionConfirmed: Boolean = false,
 )
 
-class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private val api: AccountApi = UnavailableApi) : ViewModel() {
+class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private val api: AccountApi = UnavailableApi,
+    private val cache: AccountCache = NoAccountCache) : ViewModel() {
     // Passwords and pending consent stay in memory. Only Firebase persists its own session.
-    var state by mutableStateOf(auth.current()?.let { AccountUiState(stage = AccountStage.Checking, identity = it) } ?: AccountUiState())
+    var state by mutableStateOf(run {
+        val identity = auth.current()
+        if (identity?.verified != true) cache.clear()
+        val snapshot = identity?.takeIf { it.verified }?.let { cache.load(it.uid) }?.takeIf(::cacheableAccount)
+        identity?.let { AccountUiState(stage = if (snapshot != null) AccountStage.Ready else AccountStage.Checking,
+            identity = it, account = snapshot, alias = snapshot?.display_name.orEmpty()) } ?: AccountUiState()
+    })
         private set
     private var task: Job? = null
     private var cooldown: Job? = null
@@ -90,19 +98,23 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
     private suspend fun failed(failure: AccountFailure) {
         if (failure == AccountFailure.Cancelled) return
         if (failure == AccountFailure.InvalidSession || failure == AccountFailure.Disabled) {
+            cache.clear()
             auth.signOut(); accepted = null; bootstrapKey = null; cooldown?.cancel()
             nameCheck?.cancel()
             state = AccountUiState(notice = if (failure == AccountFailure.Disabled) AccountNotice.Disabled else AccountNotice.SessionExpired)
             return
         }
-        if (failure == AccountFailure.NotVerified) state = state.copy(stage = AccountStage.VerifyEmail, account = null, alias = "")
+        if (failure == AccountFailure.NotVerified) {
+            cache.clear(); state = state.copy(stage = AccountStage.VerifyEmail, account = null, alias = "", sessionConfirmed = false)
+        }
         if (failure == AccountFailure.AliasTaken) state = state.copy(nameAvailability = NameAvailability.Taken)
         if (failure == AccountFailure.PolicyChanged) {
+            cache.clear()
             accepted = null; bootstrapKey = null
-            state = state.copy(stage = AccountStage.Consent, agreed = false, config = null)
+            state = state.copy(stage = AccountStage.Consent, agreed = false, config = null, sessionConfirmed = false)
             try { state = state.copy(config = api.config()) } catch (e: Exception) { if (e is CancellationException) throw e }
         }
-        if (failure == AccountFailure.Conflict && state.stage == AccountStage.Profile) {
+        if (failure == AccountFailure.Conflict && state.account != null) {
             try { state = state.copy(account = api.get()) }
             catch (e: AccountException) {
                 failed(if (e.failure == AccountFailure.Conflict) AccountFailure.Unavailable else e.failure); return
@@ -124,12 +136,14 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
     fun start() {
         if (restoring) return
         restoring = true
-        if (auth.current() == null) return
-        state = state.copy(stage = AccountStage.Checking)
+        if (auth.current() == null) { cache.clear(); state = AccountUiState(); return }
+        if (state.stage != AccountStage.Ready) state = state.copy(stage = AccountStage.Checking)
         operation { synchronize() }
     }
     fun refresh() {
-        if (state.busy || auth.current() == null) return
+        if (state.busy) return
+        if (auth.current() == null) { cache.clear(); nameCheck?.cancel(); state = AccountUiState(notice = AccountNotice.SessionExpired); return }
+        state = state.copy(sessionConfirmed = false)
         operation { synchronize() }
     }
     fun loadPolicies() {
@@ -186,10 +200,12 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
         // The private API verifies cached sessions live; reload is only needed to discover email verification.
         val identity = auth.current()?.takeIf { it.verified } ?: auth.reload()
             ?: throw AccountException(AccountFailure.InvalidSession)
+        if (previous?.uid != identity.uid) cache.clear()
         state = state.copy(identity = identity,
             account = if (previous?.uid == identity.uid) state.account else null,
-            alias = if (previous?.uid == identity.uid) state.alias else "")
-        if (!identity.verified) { state = state.copy(stage = AccountStage.VerifyEmail, account = null); return }
+            alias = if (previous?.uid == identity.uid) state.alias else "",
+            sessionConfirmed = previous?.uid == identity.uid && state.sessionConfirmed)
+        if (!identity.verified) { cache.clear(); state = state.copy(stage = AccountStage.VerifyEmail, account = null, alias = "", sessionConfirmed = false); return }
         state = state.copy(stage = if (state.stage == AccountStage.Ready && previous?.uid == identity.uid)
             AccountStage.Ready else AccountStage.Checking)
         // Verification changes token claims; ordinary requests already refresh expired tokens and retry a 401.
@@ -199,6 +215,8 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
             val profile = async {
                 try { api.get() } catch (e: AccountException) {
                     if (e.failure != AccountFailure.MissingAccount) throw e
+                    currentCoroutineContext().ensureActive()
+                    cache.clear(); state = state.copy(stage = AccountStage.Checking, account = null, alias = "", sessionConfirmed = false)
                     null
                 }
             }
@@ -215,22 +233,24 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
         if (needsConsent) {
             val pending = accepted
             if (pending == null || pending.terms_version != policies.terms_version || pending.community_version != policies.community_version) {
-                state = state.copy(stage = AccountStage.Consent, account = account, agreed = false); return
+                cache.clear(); state = state.copy(stage = AccountStage.Consent, account = account, agreed = false, sessionConfirmed = false); return
             }
             val key = bootstrapKey ?: UUID.randomUUID().toString().also { bootstrapKey = it }
             finishAccount(api.bootstrap(key, pending))
         } else finishAccount(account)
     }
     private suspend fun finishAccount(account: Account) {
+        currentCoroutineContext().ensureActive()
         accepted = null; bootstrapKey = null
         nameCheck?.cancel()
         state = state.copy(account = account, alias = account.display_name.orEmpty(),
             stage = if (account.display_name == null) AccountStage.Profile else AccountStage.Ready, agreed = false,
-            nameAvailability = NameAvailability.Unknown)
+            nameAvailability = NameAvailability.Unknown, sessionConfirmed = true)
+        state.identity?.uid?.let { cache.save(it, account) }
         if (account.display_name == null) state = state.copy(alias = api.suggestName().display_name, nameAvailability = NameAvailability.Available)
     }
     fun randomizeName() {
-        if (state.busy || state.stage != AccountStage.Profile || state.account == null) return
+        if (state.busy || !state.sessionConfirmed || state.stage != AccountStage.Profile || state.account == null) return
         nameCheck?.cancel()
         state = state.copy(nameAvailability = NameAvailability.Unknown)
         operation {
@@ -248,7 +268,7 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
         }
     }
     fun saveProfile() {
-        if (state.busy || signingOut) return
+        if (state.busy || signingOut || !state.sessionConfirmed) return
         val alias = Normalizer.normalize(state.alias.trim(), Normalizer.Form.NFC)
         if (!validAlias(alias)) {
             state = state.copy(notice = AccountNotice.AliasInvalid); return
@@ -260,7 +280,18 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
             finishAccount(api.update(account.version, alias))
         }
     }
-    fun editProfile() { if (!state.busy) state = state.copy(stage = AccountStage.Profile, notice = null, nameAvailability = NameAvailability.Available) }
+    fun completeSetup(interests: Set<String>, locality: String, onSaved: (AccountPreferences) -> Unit = {}) {
+        if (!state.sessionConfirmed) return
+        val preferences = AccountPreferences(interests.sorted(), locality, true)
+        if (!com.oddward.app.discovery.validPreferences(preferences)) return
+        operation {
+            val account = state.account ?: throw AccountException(AccountFailure.InvalidSession)
+            val updated = api.updatePreferences(account.version, preferences)
+            finishAccount(updated)
+            onSaved(updated.preferences)
+        }
+    }
+    fun editProfile() { if (!state.busy && state.sessionConfirmed) state = state.copy(stage = AccountStage.Profile, notice = null, nameAvailability = NameAvailability.Available) }
     fun cancelProfile() {
         if (!state.busy && state.account?.display_name != null) {
             nameCheck?.cancel()
@@ -282,6 +313,7 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
     }
     fun signOut() {
         if (signingOut) return
+        cache.clear()
         signingOut = true
         val pending = task
         pending?.cancel(); cooldown?.cancel()
@@ -290,7 +322,7 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
         task = viewModelScope.launch {
             pending?.join()
             try { auth.signOut() } finally {
-                accepted = null; bootstrapKey = null; state = AccountUiState(); signingOut = false
+                cache.clear(); accepted = null; bootstrapKey = null; state = AccountUiState(); signingOut = false
             }
         }
     }
@@ -299,7 +331,7 @@ class AccountViewModel(private val auth: AuthGateway = UnavailableAuth, private 
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val auth = FirebaseGateway.create(context.applicationContext)
-                return AccountViewModel(auth, RemoteAccountApi.create(BuildConfig.API_BASE_URL, auth)) as T
+                return AccountViewModel(auth, RemoteAccountApi.create(BuildConfig.API_BASE_URL, auth), LocalAccountCache(context.applicationContext, BuildConfig.API_BASE_URL)) as T
             }
         }
     }

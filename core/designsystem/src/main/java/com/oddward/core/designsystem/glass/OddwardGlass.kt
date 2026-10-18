@@ -9,6 +9,7 @@ import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,10 @@ object OddwardGlassMaterial {
     const val LensAmountDp = 0.69f * 48f
     const val HighlightAlpha = 0.55f
     const val CaptureScale = 0.30f
+    const val LightBaseAlpha = 0.40f
+    // Convx's light base plus a neutral wash keeps navigation readable over text.
+    const val DockWashAlpha = 1f - (1f - LightBaseAlpha) * (1f - 0.55f)
+    const val SelectionWashAlpha = 0.85f
 }
 
 private val LocalBackdrop = staticCompositionLocalOf<LayerBackdrop> {
@@ -132,7 +137,7 @@ fun GlassSurface(
     val interaction = remember(scope) { InteractiveHighlight(scope) }
     val touch = if (onClick != null) {
         Modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
             .then(interaction.modifier)
             .then(interaction.gestureModifier)
     } else Modifier

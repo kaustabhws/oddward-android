@@ -25,6 +25,8 @@ interface AccountService {
         @Header("Idempotency-Key") key: String, @Body body: RequestBody): Response<ResponseBody>
     @PATCH("v1/me") suspend fun update(@Header("Authorization") authorization: String,
         @Header("If-Match") version: String, @Body body: RequestBody): Response<ResponseBody>
+    @PATCH("v1/me/preferences") suspend fun preferences(@Header("Authorization") authorization: String,
+        @Header("If-Match") version: String, @Body body: RequestBody): Response<ResponseBody>
     @POST("v1/me/name-suggestion") suspend fun suggestName(@Header("Authorization") authorization: String): Response<ResponseBody>
     @POST("v1/me/name-availability") suspend fun nameAvailability(@Header("Authorization") authorization: String,
         @Body body: RequestBody): Response<ResponseBody>
@@ -84,6 +86,9 @@ class RemoteAccountApi internal constructor(private val service: AccountService,
     })
     override suspend fun update(version: Int, name: String): Account = read(authenticated {
         service.update(it, "\"$version\"", json.encodeToString(ProfileUpdate(name)).toRequestBody("application/json".toMediaType()))
+    })
+    override suspend fun updatePreferences(version: Int, preferences: AccountPreferences): Account = read(authenticated {
+        service.preferences(it, "\"$version\"", json.encodeToString(preferences).toRequestBody("application/json".toMediaType()))
     })
     override suspend fun suggestName(): NameSuggestion {
         val result = read<NameSuggestion>(authenticated { service.suggestName(it) })

@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "slug": "guwahati",
+      "name": "Guwahati",
+      "country": "India",
+      "latitude": 26.1445,
+      "longitude": 91.7362,
+      "radius_km": 60
+    }
+  ]
+}

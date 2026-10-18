@@ -11,13 +11,16 @@ import com.oddward.core.designsystem.OddwardTheme
 import com.oddward.app.account.AccountViewModel
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Before
 
 class EntryFlowTest {
     @get:Rule val compose = createComposeRule()
+    @Before fun reset() = clearDiscoverySettings()
 
     @Test fun onboardingConnectsToSignUpAndAccountSwitching() {
         val model = AccountViewModel()
-        compose.setContent { OddwardTheme { OddwardApp(model) } }
+        val discovery = testDiscovery()
+        compose.setContent { OddwardTheme { OddwardApp(model, discovery) } }
         compose.onNodeWithText("Get started").performScrollTo().performClick()
         compose.onNodeWithText("Next").performScrollTo().performClick()
         compose.onNodeWithText("Continue to account setup").performScrollTo().performClick()
@@ -30,7 +33,8 @@ class EntryFlowTest {
 
     @Test fun unavailableAuthenticationNeverPretendsToSucceed() {
         val model = AccountViewModel()
-        compose.setContent { OddwardTheme { OddwardApp(model) } }
+        val discovery = testDiscovery()
+        compose.setContent { OddwardTheme { OddwardApp(model, discovery) } }
         compose.onNodeWithText("Sign in").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Email").performTextInput("mira@example.com")
         compose.onNodeWithContentDescription("Password").performTextInput("walkingday1")
@@ -41,8 +45,9 @@ class EntryFlowTest {
 
     @Test fun guestEntryDoesNotRequireAuthentication() {
         val model = AccountViewModel()
-        compose.setContent { OddwardTheme { OddwardApp(model) } }
+        val discovery = testDiscovery()
+        compose.setContent { OddwardTheme { OddwardApp(model, discovery) } }
         compose.onNodeWithText("Browse as a guest").performScrollTo().performClick()
-        compose.onNodeWithText("Your next discovery awaits.").assertIsDisplayed()
+        compose.onNodeWithText("What pulls you off the usual path?").assertIsDisplayed()
     }
 }

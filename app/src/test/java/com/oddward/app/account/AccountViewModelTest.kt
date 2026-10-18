@@ -41,6 +41,73 @@ class AccountViewModelTest {
         assertEquals(AccountStage.Checking, model.state.stage); assertNull(model.state.account); assertEquals("", model.state.alias)
         api.getGate!!.complete(Unit); runCurrent(); assertEquals("Another Walker", model.state.account?.display_name)
     }
+    @Test fun cachedAccountIsVisibleBeforeAnyNetworkReadWhileBackgroundValidationRuns() = runTest(dispatcher) {
+        auth.identity = AuthIdentity("alice", "a@example.com", true)
+        val cached = account("Cached Walker").copy(preferences = AccountPreferences(listOf("nature"), "guwahati", true))
+        val cache = FakeCache("alice", cached)
+        api.account = cached.copy(display_name = "Current Walker", version = 2)
+        api.configGate = CompletableDeferred(); api.getGate = CompletableDeferred()
+        model = AccountViewModel(auth, api, cache)
+        assertEquals(AccountStage.Ready, model.state.stage); assertEquals("Cached Walker", model.state.account?.display_name)
+        assertFalse(model.state.sessionConfirmed); assertFalse(api.getStarted)
+        model.editProfile(); model.completeSetup(setOf("art"), "guwahati")
+        assertEquals(AccountStage.Ready, model.state.stage); assertEquals(2, api.account?.version)
+        model.start(); runCurrent()
+        assertTrue(api.configStarted); assertTrue(api.getStarted); assertEquals(AccountStage.Ready, model.state.stage)
+        assertEquals("Cached Walker", model.state.account?.display_name); assertFalse(model.state.sessionConfirmed)
+        api.configGate!!.complete(Unit); api.getGate!!.complete(Unit); runCurrent()
+        assertTrue(model.state.sessionConfirmed); assertEquals("Current Walker", model.state.account?.display_name)
+        assertEquals(api.account, cache.account)
+        val restored = AccountViewModel(auth, api, cache)
+        assertEquals("Current Walker", restored.state.account?.display_name); assertFalse(restored.state.sessionConfirmed)
+    }
+    @Test fun networkFailureKeepsTheSnapshotReadOnlyAndRetryConfirmsIt() = runTest(dispatcher) {
+        auth.identity = AuthIdentity("alice", "a@example.com", true)
+        val cached = account("Cached Walker").copy(preferences = AccountPreferences(setup_complete = true))
+        val cache = FakeCache("alice", cached); api.account = cached; api.getFailure = AccountFailure.Network
+        model = AccountViewModel(auth, api, cache); model.start(); runCurrent()
+        assertEquals(AccountStage.Ready, model.state.stage); assertEquals(cached, model.state.account)
+        assertFalse(model.state.sessionConfirmed); assertEquals(AccountNotice.Network, model.state.notice)
+        model.editProfile(); model.completeSetup(setOf("art"), "guwahati"); runCurrent()
+        assertEquals(cached, api.account); assertEquals(AccountStage.Ready, model.state.stage)
+        api.getFailure = null; model.refresh(); runCurrent()
+        assertTrue(model.state.sessionConfirmed); assertNull(model.state.notice)
+    }
+    @Test fun rejectedCachedSessionsClearTheSnapshotAndLocalIdentity() = runTest(dispatcher) {
+        for (failure in listOf(AccountFailure.InvalidSession, AccountFailure.Disabled, AccountFailure.NotVerified)) {
+            auth.identity = AuthIdentity("alice", "a@example.com", true)
+            val cached = account("Cached Walker").copy(preferences = AccountPreferences(setup_complete = true))
+            val cache = FakeCache("alice", cached); api.account = cached; api.getFailure = failure
+            model = AccountViewModel(auth, api, cache); model.start(); runCurrent()
+            assertNull(cache.account); assertNull(model.state.account); assertFalse(model.state.sessionConfirmed)
+            assertEquals(if (failure == AccountFailure.NotVerified) AccountStage.VerifyEmail else AccountStage.Entry, model.state.stage)
+        }
+    }
+    @Test fun signingOutDuringValidationCannotRepopulateTheSnapshotAndOtherUsersCannotLoadIt() = runTest(dispatcher) {
+        val cached = account("Cached Walker").copy(preferences = AccountPreferences(setup_complete = true))
+        val cache = FakeCache("alice", cached); auth.identity = AuthIdentity("bob", "b@example.com", true)
+        model = AccountViewModel(auth, api, cache)
+        assertNull(model.state.account); assertEquals(AccountStage.Checking, model.state.stage); assertNull(cache.account)
+        cache.save("alice", cached); auth.identity = auth.identity!!.copy(uid = "alice"); api.account = cached
+        api.getGate = CompletableDeferred(); model = AccountViewModel(auth, api, cache); model.start(); runCurrent()
+        model.signOut(); runCurrent(); api.getGate!!.complete(Unit); runCurrent()
+        assertNull(cache.account); assertNull(auth.identity); assertNull(model.state.account); assertEquals(AccountStage.Entry, model.state.stage)
+    }
+    @Test fun lostFirebaseIdentityCannotKeepACachedSessionAlive() = runTest(dispatcher) {
+        auth.identity = AuthIdentity("alice", "a@example.com", true)
+        val cached = account("Cached Walker").copy(preferences = AccountPreferences(setup_complete = true))
+        val cache = FakeCache("alice", cached); model = AccountViewModel(auth, api, cache)
+        auth.identity = null; model.refresh(); runCurrent()
+        assertEquals(AccountStage.Entry, model.state.stage); assertNull(model.state.account); assertNull(cache.account)
+        assertFalse(api.getStarted); assertFalse(model.state.sessionConfirmed)
+    }
+    @Test fun newPolicyVersionsInvalidateTheCachedReadyScreenAndRequireConsent() = runTest(dispatcher) {
+        auth.identity = AuthIdentity("alice", "a@example.com", true)
+        val cached = account("Cached Walker").copy(preferences = AccountPreferences(setup_complete = true))
+        val cache = FakeCache("alice", cached); api.account = cached; api.policies = api.policies.copy(terms_version = "v2")
+        model = AccountViewModel(auth, api, cache); model.start(); runCurrent()
+        assertEquals(AccountStage.Consent, model.state.stage); assertNull(cache.account); assertFalse(model.state.sessionConfirmed)
+    }
     @Test fun revokedRestorationCancelsTheOtherReadAndNeverShowsAnAccount() = runTest(dispatcher) {
         auth.identity = AuthIdentity("alice", "a@example.com", true); api.account = account("Walker")
         api.configGate = CompletableDeferred(); api.getFailure = AccountFailure.InvalidSession
@@ -220,6 +287,17 @@ class AccountViewModelTest {
         assertEquals(AccountNotice.Conflict, model.state.notice); assertEquals(2, model.state.account?.version)
         api.updateConflict = false; model.saveProfile(); runCurrent(); assertEquals(AccountStage.Ready, model.state.stage)
     }
+    @Test fun preferenceSaveRefreshesConflictingVersionAndOnlyFinishesAfterASuccessfulWrite() = runTest(dispatcher) {
+        auth.identity = AuthIdentity("alice", "a@example.com", true); api.account = account("Walker")
+        model.start(); runCurrent(); var saved: AccountPreferences? = null
+        api.updateConflict = true
+        model.completeSetup(setOf("nature"), "guwahati") { saved = it }; runCurrent()
+        assertNull(saved); assertEquals(AccountNotice.Conflict, model.state.notice); assertEquals(2, model.state.account?.version)
+        api.updateConflict = false
+        model.completeSetup(setOf("nature"), "guwahati") { saved = it }; runCurrent()
+        assertEquals(AccountPreferences(listOf("nature"), "guwahati", true), saved)
+        assertEquals(3, model.state.account?.version); assertEquals(AccountStage.Ready, model.state.stage)
+    }
     @Test fun policyChangesRequireConsentAgainAndRejectInvalidAliases() = runTest(dispatcher) {
         auth.identity = AuthIdentity("alice", "a@example.com", true); api.account = account("Walker")
         api.policies = api.policies.copy(terms_version = "v2"); model.start(); runCurrent()
@@ -237,6 +315,11 @@ class AccountViewModelTest {
         assertNull(auth.identity); assertNull(model.state.account); assertEquals(AccountStage.Entry, model.state.stage)
     }
     private fun account(name: String?) = Account("11111111-1111-4111-8111-111111111111", name, "2026-01-01T00:00:00Z", 1, AccountPolicies("v1", "v1"))
+    private class FakeCache(var owner: String, var account: Account?) : AccountCache {
+        override fun load(uid: String): Account? { if (uid != owner) clear(); return account }
+        override fun save(uid: String, account: Account) { owner = uid; this.account = account.takeIf(::cacheableAccount) }
+        override fun clear() { account = null }
+    }
     private class FakeAuth : AuthGateway {
         var identity: AuthIdentity? = null; var sent = 0; var forcedTokens = 0; var reloads = 0
         var signInFailure: AccountFailure? = null; var gate: CompletableDeferred<Unit>? = null
@@ -287,6 +370,11 @@ class AccountViewModelTest {
         override suspend fun suggestName(): NameSuggestion {
             suggestions++; suggestionFailure?.let { throw AccountException(it) }
             return NameSuggestion(listOf("Moonlit Cove Seeker", "Mossy Canyon Wanderer", "Golden Grove Scout")[((suggestions - 1) % 3)])
+        }
+        override suspend fun updatePreferences(version: Int, preferences: AccountPreferences): Account {
+            if (updateConflict) { account = account!!.copy(version = 2); throw AccountException(AccountFailure.Conflict) }
+            assertEquals(account!!.version, version)
+            return account!!.copy(preferences = preferences, version = version + 1).also { account = it }
         }
         override suspend fun update(version: Int, name: String): Account {
             updates++; updateGate?.await()

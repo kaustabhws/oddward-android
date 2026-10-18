@@ -14,6 +14,9 @@ import com.oddward.app.account.AccountScreen
 import com.oddward.app.account.AccountViewModel
 import com.oddward.app.account.AccountStage
 import com.oddward.app.account.AccountJourneyScreen
+import com.oddward.app.discovery.DiscoveryHost
+import com.oddward.app.discovery.DiscoveryViewModel
+import com.oddward.app.discovery.LocalDiscoverySettings
 import com.oddward.app.onboarding.GuestEntryScreen
 import com.oddward.app.onboarding.OnboardingScreen
 import com.oddward.app.onboarding.WelcomeScreen
@@ -21,16 +24,27 @@ import com.oddward.app.onboarding.WelcomeScreen
 enum class EntryScreen { Welcome, Discover, Stories, SignIn, SignUp, Reset, Guest }
 
 @Composable
-fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.factory(LocalContext.current))) {
-    var routes by rememberSaveable { mutableStateOf(listOf(EntryScreen.Welcome.name)) }
+fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.factory(LocalContext.current)),
+    discovery: DiscoveryViewModel = viewModel(factory = DiscoveryViewModel.factory(LocalContext.current))) {
+    val context = LocalContext.current
+    val settings = remember(context) { LocalDiscoverySettings(context) }
+    var routes by rememberSaveable { mutableStateOf(listOf(if (settings.introSeen()) EntryScreen.Guest.name else EntryScreen.Welcome.name)) }
     val current = EntryScreen.valueOf(routes.last())
     val activity = LocalActivity.current
     val state = model.state
     LaunchedEffect(Unit) { model.start() }
+    LaunchedEffect(state.identity?.uid) { if (state.identity == null) discovery.clear() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (state.stage in listOf(AccountStage.VerifyEmail, AccountStage.Ready, AccountStage.Connection)) model.refresh()
     }
-    fun signOut() { routes = listOf(EntryScreen.Welcome.name); model.signOut() }
+    fun signOut() { discovery.clear(); routes = listOf(EntryScreen.Welcome.name); model.signOut() }
+    if (state.stage == AccountStage.Ready || (state.stage == AccountStage.Entry && current == EntryScreen.Guest)) {
+        SideEffect { activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView).apply {
+            isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true
+        } } }
+        DiscoveryHost(model, discovery, { routes = routes + EntryScreen.SignIn.name }, ::signOut, settings::markIntroSeen)
+        return
+    }
     if (state.stage != AccountStage.Entry && !(state.stage == AccountStage.Ready && current == EntryScreen.Guest)) {
         val journeyBack = {
             when {

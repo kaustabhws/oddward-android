@@ -39,6 +39,8 @@ macOS/Linux:
 python3 tools/check_foundation.py
 ```
 
+Milestone 4 uses the existing API URL and Firebase configuration; no additional environment variables or Maps key are needed. Location is optional and approximate, matched locally against the supported Guwahati region. Configure the matching backend with migrations through 0005 and a published catalogue if using your own environment.
+
 The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Device tests compile with the command above; running them requires a connected authorized device or emulator and `:app:connectedDebugAndroidTest`.
 
 Builds and fake-based unit tests also work without `auth.properties` or `google-services.json`; real sign-in intentionally stays unavailable until you add them. Normal builds use bundled assets and glass code. Do not run asset-fetch/import tools for ordinary setup. If the separate Convx reference is available as a sibling `Convx/`, the source checker additionally compares it; otherwise it verifies all 28 bundled glass hashes. The imported files preserve exact bytes through `.gitattributes` so integrity checks also work after cloning on another OS.

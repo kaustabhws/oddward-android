@@ -6,12 +6,14 @@ import com.oddward.app.account.*
 import com.oddward.core.designsystem.OddwardTheme
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Before
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import kotlinx.coroutines.CompletableDeferred
 
 class AccountJourneyTest {
     @get:Rule val compose = createComposeRule()
+    @Before fun reset() = clearDiscoverySettings()
     private class PendingAuth : AuthGateway by UnavailableAuth {
         var identity: AuthIdentity? = AuthIdentity("fixture-user", "mira@example.com", false)
         override fun current() = identity
@@ -30,7 +32,8 @@ class AccountJourneyTest {
             override suspend fun get(): Account { gate.await(); throw AccountException(AccountFailure.Network) }
         }
         val model = AccountViewModel(auth, api)
-        compose.setContent { OddwardTheme { OddwardApp(model) } }
+        val discovery = testDiscovery()
+        compose.setContent { OddwardTheme { OddwardApp(model, discovery) } }
         compose.onNodeWithTag("account-startup").assertIsDisplayed()
         compose.onNodeWithText("Opening your account…").assertDoesNotExist()
         compose.onNodeWithText("Get started").assertDoesNotExist()
@@ -39,7 +42,8 @@ class AccountJourneyTest {
     }
     @Test fun verificationCanResendCheckAndSignOut() {
         val auth = PendingAuth(); val model = AccountViewModel(auth, UnavailableApi)
-        compose.setContent { OddwardTheme { OddwardApp(model) } }
+        val discovery = testDiscovery()
+        compose.setContent { OddwardTheme { OddwardApp(model, discovery) } }
         compose.onNodeWithText("Check your inbox.").assertIsDisplayed()
         compose.onNodeWithText("Resend verification email").performClick()
         compose.onNodeWithText("Resend in", substring = true).assertIsNotEnabled()
@@ -66,12 +70,15 @@ class AccountJourneyTest {
                 saveGate.await()
                 return account!!.copy(display_name = name, version = version + 1).also { account = it }
             }
+            override suspend fun updatePreferences(version: Int, preferences: AccountPreferences): Account =
+                account!!.copy(preferences = preferences, version = version + 1).also { account = it }
         }
         val model = AccountViewModel(auth, api)
         lateinit var activity: ComponentActivity
+        val discovery = testDiscovery()
         compose.setContent {
             activity = LocalActivity.current as ComponentActivity
-            OddwardTheme { OddwardApp(model) }
+            OddwardTheme { OddwardApp(model, discovery) }
         }
         compose.onNodeWithText("A little common ground.").assertIsDisplayed()
         compose.onNodeWithText("I agree to the Terms and to follow the Community guidelines.").performClick()
@@ -95,13 +102,16 @@ class AccountJourneyTest {
         compose.onNodeWithText("Saving public name…").assertIsDisplayed().assertIsNotEnabled()
         compose.onNodeWithTag("account-progress").assertDoesNotExist()
         compose.runOnIdle { saveGate.complete(Unit) }
-        compose.onNodeWithText("You’re all set.").assertIsDisplayed()
+        compose.onNodeWithText("What pulls you off the usual path?").assertIsDisplayed()
+        compose.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Get started").assertDoesNotExist()
+        compose.onNodeWithText("Continue · 0 chosen").performScrollTo().performClick()
+        compose.onNodeWithText("Not now · explore Guwahati").assertDoesNotExist()
+        compose.onNodeWithText("Start exploring").performClick()
+        compose.onNodeWithTag("nav-you").performClick()
         compose.onNodeWithText("Edit public name").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("You’re all set.").assertIsDisplayed()
-        compose.onNodeWithText("Browse places").performScrollTo().performClick()
-        compose.onNodeWithText("Back to your account").performClick()
-        compose.onNodeWithText("You’re all set.").assertIsDisplayed()
+        compose.onNodeWithText("Your kind of wandering.").assertIsDisplayed()
         compose.onNodeWithText("Get started").assertDoesNotExist()
     }
 }

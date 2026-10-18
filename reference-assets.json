@@ -78,5 +78,35 @@
     "path": "gradle/wrapper/gradle-wrapper.jar",
     "url": "https://raw.githubusercontent.com/gradle/gradle/v8.13.0/gradle/wrapper/gradle-wrapper.jar",
     "sha256": "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_architecture.jpg",
+    "url": "https://images.unsplash.com/photo-1615892438475-694629f05c7b?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "006591632ed07fa0623c25666828d1b0db194b3005e5e67f89f1f8701baa5991"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_histories.jpg",
+    "url": "https://images.unsplash.com/photo-1790090511965-736351a10ef8?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "bcbebad816fcc4ebcf9e92222f4203067b0a19a2fb21ac32e0df79450558dad6"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_museums.jpg",
+    "url": "https://images.unsplash.com/photo-1646921305696-8448b037c33a?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "8d16b6ee7e834e6929bc887c164d872ec358865eb7fcbd94fa679738c4692df5"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_nature.jpg",
+    "url": "https://images.unsplash.com/photo-1731955133426-b9e532e5c016?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "f73d0b313a7ef4df752faa2c4bb740c89d591821ada8637a9f26f44cd87978d1"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_art.jpg",
+    "url": "https://images.unsplash.com/photo-1571446390594-87abc6667406?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "705369d278e483415648693499e891a6594f59b9ae7db47be049b063807327b0"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/interest_engineering.jpg",
+    "url": "https://images.unsplash.com/photo-1593062037896-764e9f52029e?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=80&w=600",
+    "sha256": "f57a7f53d61db771de370b308a58c65326d071ec4dab1d7e9798097d2d3497fe"
   }
 ]

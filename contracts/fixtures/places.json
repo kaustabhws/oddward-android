@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "id": "8aa00000-0000-4000-8000-000000000001",
+      "title": "Navagraha Temple",
+      "summary": "A hilltop temple where nine shrines give celestial traditions a physical form.",
+      "category": "histories",
+      "locality_slug": "guwahati",
+      "locality_name": "Guwahati",
+      "images": [],
+      "rank": 100
+    }
+  ],
+  "next_cursor": null
+}

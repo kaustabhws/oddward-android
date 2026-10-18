@@ -5,8 +5,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AccountPolicies(val terms_version: String?, val community_version: String?)
 @Serializable
+data class AccountPreferences(val interests: List<String> = emptyList(), val locality_slug: String? = null, val setup_complete: Boolean = false)
+@Serializable
 data class Account(val id: String, val display_name: String?, val created_at: String, val version: Int,
-    val accepted_policies: AccountPolicies)
+    val accepted_policies: AccountPolicies, val preferences: AccountPreferences = AccountPreferences())
 @Serializable
 data class AccountConfig(val terms_version: String?, val community_version: String?, val terms_url: String?, val community_url: String?, val privacy_url: String?, val policies_required: Boolean = true)
 @Serializable
@@ -38,6 +40,7 @@ interface AccountApi {
     suspend fun get(): Account
     suspend fun bootstrap(key: String, consent: AccountConsent): Account
     suspend fun update(version: Int, name: String): Account
+    suspend fun updatePreferences(version: Int, preferences: AccountPreferences): Account = throw AccountException(AccountFailure.NotConfigured)
     suspend fun suggestName(): NameSuggestion
     suspend fun nameAvailability(name: String): NameAvailabilityResult
 }

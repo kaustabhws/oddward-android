@@ -115,7 +115,7 @@ def main():
     application = app_manifest.find("application")
     assert application.attrib[android + "allowBackup"] == "false"
     assert application.attrib[android + "usesCleartextTraffic"] == "false"
-    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET"}
+    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET", "android.permission.ACCESS_COARSE_LOCATION"}
     print(f"Passed static checks: {len(sources)} Kotlin/build files, {len(xml_files)} XML files, "
           f"{len(assets)} downloaded assets, 28 verified imported glass hashes.")
     print("Convx source comparison: " + ("passed" if compare_source else "not present; bundled hashes verified"))
