@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Oddward.Starting" parent="Base.Theme.Oddward.Starting">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

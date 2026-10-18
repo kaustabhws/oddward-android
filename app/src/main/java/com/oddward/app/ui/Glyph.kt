@@ -1,0 +1,61 @@
+package com.oddward.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.dp
+import com.oddward.core.designsystem.OddwardColors
+
+enum class GlyphKind { Back, Arrow, Eye, EyeOff, Lock, Check, Bookmark, Navigation, Shuffle }
+
+@Composable
+fun Glyph(kind: GlyphKind, modifier: Modifier = Modifier.size(22.dp), color: Color = OddwardColors.Ink) {
+    Canvas(modifier) {
+        scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
+            val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val path = Path()
+            when (kind) {
+                GlyphKind.Shuffle -> {
+                    path.moveTo(3f, 6f); path.lineTo(7f, 6f); path.lineTo(17f, 18f); path.lineTo(21f, 18f)
+                    path.moveTo(18f, 15f); path.lineTo(21f, 18f); path.lineTo(18f, 21f)
+                    path.moveTo(3f, 18f); path.lineTo(7f, 18f); path.lineTo(10f, 14.5f)
+                    path.moveTo(14f, 9.5f); path.lineTo(17f, 6f); path.lineTo(21f, 6f)
+                    path.moveTo(18f, 3f); path.lineTo(21f, 6f); path.lineTo(18f, 9f)
+                }
+                GlyphKind.Back -> { path.moveTo(14.5f, 5f); path.lineTo(7.5f, 12f); path.lineTo(14.5f, 19f) }
+                GlyphKind.Arrow -> {
+                    path.moveTo(4f, 12f); path.lineTo(20f, 12f)
+                    path.moveTo(13f, 5f); path.lineTo(20f, 12f); path.lineTo(13f, 19f)
+                }
+                GlyphKind.Eye, GlyphKind.EyeOff -> {
+                    path.moveTo(2f, 12f); path.cubicTo(7f, 3f, 17f, 3f, 22f, 12f)
+                    path.cubicTo(17f, 21f, 7f, 21f, 2f, 12f)
+                    drawCircle(color, 3f, Offset(12f, 12f), style = stroke)
+                    if (kind == GlyphKind.EyeOff) { path.moveTo(3f, 3f); path.lineTo(21f, 21f) }
+                }
+                GlyphKind.Lock -> {
+                    path.moveTo(7f, 10f); path.lineTo(7f, 7f); path.cubicTo(7f, 0f, 17f, 0f, 17f, 7f); path.lineTo(17f, 10f)
+                    path.moveTo(5f, 10f); path.lineTo(19f, 10f); path.lineTo(19f, 21f); path.lineTo(5f, 21f); path.close()
+                }
+                GlyphKind.Check -> { path.moveTo(5f, 12f); path.lineTo(10f, 17f); path.lineTo(20f, 7f) }
+                GlyphKind.Bookmark -> {
+                    path.moveTo(6f, 3f); path.lineTo(18f, 3f); path.lineTo(18f, 21f)
+                    path.lineTo(12f, 17f); path.lineTo(6f, 21f); path.close()
+                }
+                GlyphKind.Navigation -> {
+                    path.moveTo(21f, 3f); path.lineTo(15f, 21f); path.lineTo(11f, 13f)
+                    path.lineTo(3f, 9f); path.close()
+                }
+            }
+            drawPath(path, color, style = stroke)
+        }
+    }
+}

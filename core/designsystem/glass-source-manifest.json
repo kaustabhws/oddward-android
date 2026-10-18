@@ -1,0 +1,198 @@
+[
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/Backdrop.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/Backdrop.kt",
+    "source_sha256": "94c359036b6085719625a46e2839233cea71becba8c1f71c089e0962bf8651a8",
+    "target_sha256": "fb71d328fd8ae303595d960befef1213069c41cba0bc43976aeba906652bbe73",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/BackdropEffectScope.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/BackdropEffectScope.kt",
+    "source_sha256": "efb0d2319884214d6ee4f229706f1a6c975b9c65d7cdb8aabb1f8f1b9ef19f50",
+    "target_sha256": "83e9814c6ba85da9880db35f73cf05d42a547661cb91ca81271fd17685e696eb",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/DrawBackdropModifier.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/DrawBackdropModifier.kt",
+    "source_sha256": "64c4aab822f390d3fed668eb22fa7ff5f140ef4d98236c8951dc50e3dd67950f",
+    "target_sha256": "37597f9e5b6e08cd056ef8c05e7b6bef92e99ce2093e08e5ab5592e94910b6b4",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/Platform.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/Platform.kt",
+    "source_sha256": "4c631c750533e2d2f6be93a676aaf18addfe509c6df3929305133da7de1939e5",
+    "target_sha256": "357d452d42030e8e1f65a1756d9b0218026341ac83b4f820288a59564286c0ff",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/RuntimeShader.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/RuntimeShader.kt",
+    "source_sha256": "1a3dd65dc7b9c5cb5f4ce918103680e25f9299f06d4686b5f2063e94de521c35",
+    "target_sha256": "f64c5aa9510dc195d3e4a068da7b733a26452114e85c6228e0adbf9c9d313294",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/RuntimeShaderCache.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/RuntimeShaderCache.kt",
+    "source_sha256": "16af7ae9c7902fd2333b7cc977792dd32bab3fe5f19a25f2f906bddd7101f98a",
+    "target_sha256": "854c94f3f2c4ecdbebe73477bc81b2f78dc0fc094b5fd2b93d1830917eccc8c3",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/backdrops/LayerBackdrop.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/backdrops/LayerBackdrop.kt",
+    "source_sha256": "7361653921fb4e6e613f0b59b0d9400cd2bd54ad80fa3b8e527c0404bbfc615e",
+    "target_sha256": "b489f0a1ca8e367b003db8deb0bd7b54fdd8ec683542645ecd8799833c9457b4",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/backdrops/LayerBackdropModifier.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/backdrops/LayerBackdropModifier.kt",
+    "source_sha256": "2bdc84ffe50822c0e3713e507b43f7bafe0c271241f5b96da7252db9c802e53a",
+    "target_sha256": "e1809ce4d9adde0043619b45d6360133a497b9a1368ae1182dfbbaf272714c5d",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/effects/Blur.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/effects/Blur.kt",
+    "source_sha256": "33ba353205d6dfa960c4ed2a7e59bc252e8d144026929eee5545f6ef989eab31",
+    "target_sha256": "92954f17ad2f846d3bcd86c18e87b128e0bb9f0c77a010ea0746effc0efcd10c",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/effects/ColorFilter.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/effects/ColorFilter.kt",
+    "source_sha256": "7d2bf2d61a6166ea498bbf2d1dd86d45f5fb3ad6663b5ac49fc776221c9dbfab",
+    "target_sha256": "e9198cf8e417da3d55909b168b98f5446fb2549ace0c14cfc99d25be71b12683",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/effects/Lens.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/effects/Lens.kt",
+    "source_sha256": "82b0a93a9d9b7282204d2187422fb75d407c4254a07b0ab264d5a72520d17045",
+    "target_sha256": "29ef4c82aa0d317f7b5a38b501c77bce5e594f3a68b15ddd1ceb1c05f908fc8e",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/effects/RenderEffect.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/effects/RenderEffect.kt",
+    "source_sha256": "e1c3b9e8f43b6cae9fd47ea2340e384a927a93264d0b65db6e22ba9d26b2922f",
+    "target_sha256": "5187a3ba6bc0d6afbb5017bbc995bf23a1883b0edfd51482694187d51d010c3c",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/highlight/Highlight.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/highlight/Highlight.kt",
+    "source_sha256": "919b29b998a2db765ce3fcad37114441193200a3090ec36ec7f3ec2df528a7ae",
+    "target_sha256": "ddb91d09f565533bf5ad0416813fce3f818d6ee43caeba2e902d7ef35959236a",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/highlight/HighlightStyle.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/highlight/HighlightStyle.kt",
+    "source_sha256": "fb9d2dac06a3e1945d743a1c4ccaceba727d4fc7271c519eb0bb4cd88f8d30bf",
+    "target_sha256": "7beec392d2e44e595305f66d856ec9a39c3994af68060e1d78d67a12bd5ab40d",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/highlight/HighlightModifier.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/highlight/HighlightModifier.kt",
+    "source_sha256": "32787365195f90f8df1dc67707793a70564bb350a21a4a46dbc0df333cdf9d8f",
+    "target_sha256": "1a35081f25d1fdf6c8770a73b91a19611e534c23a5f1d8af361f0e15d3a635f6",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/shadow/Shadow.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/shadow/Shadow.kt",
+    "source_sha256": "601a9eb6c78f28bab0682bc1f8dacd5820108e7f5b4571e6ae5372c8c82a1b0a",
+    "target_sha256": "f2357763d58a5ea853eec5d263ea2a4080187d624ab3ce9ff211994cd55c5649",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/shadow/ShadowModifier.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/shadow/ShadowModifier.kt",
+    "source_sha256": "f20a1d9fb1988cfa59b37e90c681c48d60b876786ef4db4e0551ab8a083a35ed",
+    "target_sha256": "c84497503e3c59f47dc53cae0bfa7ba2f2f6a92dd9253ed989ce65c962b6bb22",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/shadow/InnerShadow.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/shadow/InnerShadow.kt",
+    "source_sha256": "bc8b8207e232e223b8661a398e4e7d56491f037acb10e6718568a001497b78e6",
+    "target_sha256": "23154de1041516ad1ef4fd86cb79b1c156ad7b79176d8abfe62b39c482cdf31d",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/shadow/InnerShadowModifier.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/shadow/InnerShadowModifier.kt",
+    "source_sha256": "450070a7a8f07a810b5aee5431cd2c12e63561112b12b375e5f727c75a9cb02d",
+    "target_sha256": "4f902208f0950f028d842e86e831d3115c94fa08e8a97f814e1aa4184314bc30",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/ShapeProvider.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/ShapeProvider.kt",
+    "source_sha256": "f665f258b9247119f5f47c55093566161eb2dd31cb9e71f96e9d3f65dedcdc98",
+    "target_sha256": "5b507513add9f7675009cce7043e52f47cfbedc989bee7a121e5747098b4538f",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/Shaders.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/Shaders.kt",
+    "source_sha256": "7dedc0337365492d6bc9eb774ad31cdf83be50886db1a062f52677d509177257",
+    "target_sha256": "ffde1a113a1fe6d42421c5a7ce6a205c95d79e8f49c93e2c67c113ce93c529cc",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/RenderEffect.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/RenderEffect.kt",
+    "source_sha256": "e2324c42645c300509b179c16d606a52fe35d5df655734452d517c9a76f1460b",
+    "target_sha256": "5458cc81738c0adb5f9d94b6c29ad9fdff2e34b6c2a20e67ff2562b516461048",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/Paint.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/Paint.kt",
+    "source_sha256": "b657117dd53ea8afff026dab5e9239f7668400aa0e7587024897f26e95912e53",
+    "target_sha256": "42c13ad879eca355b85d58c992980ba613e91bc43b0f96bc8b4db1d662afe885",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/Outline.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/Outline.kt",
+    "source_sha256": "656689353b56ea296b8dd56cbecaf7d9fa9ce18cc2678a9159e4c0e44773185d",
+    "target_sha256": "0aad021f5895568640609c032cce3d0dca9686dc26de2ab5806688b83a00d1e3",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/LayerRecorder.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/LayerRecorder.kt",
+    "source_sha256": "bf6c234e3596c68c202bbf09f960ce973017ba6cc6033d8a3340732fa10ab888",
+    "target_sha256": "50ccd32b9adee60351a32da448f4de7fde3057d56f073e1cc6c6b0a97d31af28",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/internal/InverseLayerScope.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/internal/InverseLayerScope.kt",
+    "source_sha256": "ba5525abf352c90174e5c1b316503531d0fbb47e9f4e10680355fc7ea80ba551",
+    "target_sha256": "563284133ba87bec09e03fd24d3add71731ed01f049187b7a89fafbff94465d7",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/catalog/utils/InteractiveHighlight.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/catalog/utils/InteractiveHighlight.kt",
+    "source_sha256": "2a221457e1066145cdab18938b68eb79289d25f99c3a25684a139956c6dc6c70",
+    "target_sha256": "56760c89f23dfddd3555c216c614400d4ef8620079c3a3ca8ab6ac8801d5e7f5",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/catalog/utils/DragGestureInspector.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/catalog/utils/DragGestureInspector.kt",
+    "source_sha256": "8d06d6e41be8eb59d84ddf8184cb4aeaea7c138fdb7df5fdbb52b3e26860e15a",
+    "target_sha256": "0168bd41f1abca822c029810921e125227d555cb7b97e7fc42cb55408e1e9a2a",
+    "changes": "Package/import namespace only; original notices preserved."
+  }
+]

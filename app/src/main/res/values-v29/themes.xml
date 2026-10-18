@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.Oddward" parent="Base.Theme.Oddward">
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+    <style name="Theme.Oddward.Starting" parent="Base.Theme.Oddward.Starting">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+</resources>

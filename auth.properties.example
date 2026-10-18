@@ -1,0 +1,5 @@
+# Public client configuration, never database credentials or server secrets.
+API_BASE_URL=https://your-staging-worker.example/
+# Web OAuth client ID for the same Firebase project (NOT the Android OAuth client).
+GOOGLE_WEB_CLIENT_ID=your-web-client.apps.googleusercontent.com
+# Download app/google-services.json for com.oddward.app from Firebase Console.

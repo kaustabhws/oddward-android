@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Preserve the exact imported bytes recorded in the glass provenance manifest.
+core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/** -text -whitespace
+# Keep upstream license text unchanged, including its original whitespace.
+licenses/*.txt -whitespace

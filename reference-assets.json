@@ -1,0 +1,82 @@
+[
+  {
+    "path": "app/src/main/res/drawable-nodpi/welcome_door.jpg",
+    "url": "https://images.unsplash.com/photo-1778159311048-f336b5995472?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1000",
+    "sha256": "b1d0939cd0fda8ecae31a9eb643de95cfe287b5f05bcbfa8da4ead8ce22aa11c"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/listening_stair.jpg",
+    "url": "https://images.unsplash.com/photo-1550611344-9603469a9e9a?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=750",
+    "sha256": "9a229b24429146ca9c6854bec3eed4fe5a34ee65a123c3f2f40b32b926d5d769"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/signin_stair.jpg",
+    "url": "https://images.unsplash.com/photo-1601629736795-3da639aa9f23?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1000",
+    "sha256": "cd271b24fe4c4be47b0d3ce87098b668b5efc3de94607d147eed9d27837256dc"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/blue_door.jpg",
+    "url": "https://images.unsplash.com/photo-1759304428406-43c0259251b1?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=400",
+    "sha256": "065af890a1a6f59c182a66b76c09afea31251d8f2680bba38b086413e77f2636"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/courtyard.jpg",
+    "url": "https://images.unsplash.com/photo-1774253143625-e0a18652e8db?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=400",
+    "sha256": "8ec086a59699e626616b3f1b9f69f2bd4bbafea45f79061804faed236cf89c3d"
+  },
+  {
+    "path": "app/src/main/res/drawable-nodpi/observatory.jpg",
+    "url": "https://images.unsplash.com/photo-1602110721731-48a2a06b212b?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=400",
+    "sha256": "f06ddb77e7c76ef485076b9714d5e1e4b99fd8b76692fbac42047f8f3ef81a61"
+  },
+  {
+    "path": "core/designsystem/src/main/res/font/fraunces.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf",
+    "sha256": "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb"
+  },
+  {
+    "path": "core/designsystem/src/main/res/font/fraunces_italic.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces-Italic%5BSOFT,WONK,opsz,wght%5D.ttf",
+    "sha256": "b24448c43702fac4ee856781d461a0dfba8d8e594b6e8e190234b75fed2c0e01"
+  },
+  {
+    "path": "core/designsystem/src/main/res/font/manrope.ttf",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf",
+    "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6"
+  },
+  {
+    "path": "licenses/Fraunces-OFL.txt",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/OFL.txt",
+    "sha256": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b"
+  },
+  {
+    "path": "licenses/Manrope-OFL.txt",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
+    "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+  },
+  {
+    "path": "licenses/Apache-2.0.txt",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/GPL-3.0.txt",
+    "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  {
+    "path": "gradlew",
+    "url": "https://raw.githubusercontent.com/gradle/gradle/v8.13.0/gradlew",
+    "sha256": "c76f16038b4e70b84ed0b3b9e08e82a8ecaf66ec0efdfdecdece92520fa3cecb"
+  },
+  {
+    "path": "gradlew.bat",
+    "url": "https://raw.githubusercontent.com/gradle/gradle/v8.13.0/gradlew.bat",
+    "sha256": "0f3ed8f03b50934cb8c48b15a470d5c20a30a5385825e48b55bcc8ea3d8f8e18"
+  },
+  {
+    "path": "gradle/wrapper/gradle-wrapper.jar",
+    "url": "https://raw.githubusercontent.com/gradle/gradle/v8.13.0/gradle/wrapper/gradle-wrapper.jar",
+    "sha256": "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f"
+  }
+]
