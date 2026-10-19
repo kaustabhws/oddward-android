@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.oddward.app.R
 import com.oddward.app.account.AccountStage
 import com.oddward.app.account.AccountViewModel
@@ -51,12 +52,19 @@ import com.oddward.core.designsystem.glass.GlassScene
     LaunchedEffect(s.locality, s.feedInterest, s.collection?.id) { homeList.scrollToItem(0); scroll.expand() }
     var adding by remember { mutableStateOf(false) }
     val gateway = remember(context) { AndroidLocationGateway(context) }
-    val refreshAccess = {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val readAccess = {
         val manager = context.getSystemService(LocationManager::class.java)
-        model.locationAccess(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED,
-            manager != null && LocationManagerCompat.isLocationEnabled(manager))
+        (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) to
+            (manager != null && LocationManagerCompat.isLocationEnabled(manager))
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshAccess() }
+    val refreshAccess = { val (granted, enabled) = readAccess(); model.locationAccess(granted, enabled) }
+    val autoLocate = {
+        val current = model.state
+        if (current.step == SetupStep.Location && current.locationOnboarding && current.locationGranted && current.locationEnabled &&
+            current.locationStatus == null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) model.locate(gateway)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshAccess(); autoLocate() }
     LaunchedEffect(s.step, a.identity?.uid) { refreshAccess() }
     val openSettings: (String) -> Unit = { action ->
         try { context.startActivity(Intent(action).apply {
@@ -68,32 +76,48 @@ import com.oddward.core.designsystem.glass.GlassScene
         if (granted) model.locate(gateway) else model.locationDenied()
     }
     val allow = {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-            model.locate(gateway)
+        refreshAccess()
+        if (model.state.locationGranted) model.locate(gateway)
         else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
     LaunchedEffect(if (signedIn) a.identity?.uid else null, if (signedIn) a.account?.preferences else null) {
-        model.open(if (signedIn) a.identity?.uid else null, if (signedIn) a.account?.preferences else null)
+        val (granted, enabled) = readAccess()
+        model.open(if (signedIn) a.identity?.uid else null, if (signedIn) a.account?.preferences else null, granted, enabled)
     }
     LaunchedEffect(s.step) { if (s.step == SetupStep.Done) onIntroComplete() }
+    LaunchedEffect(s.step, s.locationOnboarding, s.locationGranted, s.locationEnabled) { autoLocate() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.cancelLocation() }
     DisposableEffect(s.step) { onDispose { if (s.step == SetupStep.Location) model.cancelLocation() } }
+    val unchanged = s.preferences.setup_complete && s.preferences.interests.toSet() == s.interests && s.preferences.locality_slug == s.locality
+    val waitingForSession = signedIn && !a.sessionConfirmed && !unchanged
+    val saving = a.busy && a.sessionConfirmed
     val finish = {
-        if (s.preferences.setup_complete && s.preferences.interests.toSet() == s.interests && s.preferences.locality_slug == s.locality)
-            model.cancelInterests()
-        else if (signedIn) account.completeSetup(s.interests, s.locality, model::setupSaved) else model.guestComplete()
+        val current = model.state
+        model.cancelLocation()
+        if (current.preferences.setup_complete && current.preferences.interests.toSet() == current.interests && current.preferences.locality_slug == current.locality)
+            if (current.step == SetupStep.Location) model.finishDeviceLocation() else model.cancelInterests()
+        else if (signedIn) account.completeSetup(current.interests, current.locality, model::setupSaved) else model.guestComplete()
     }
-    val setupBack = { if (s.preferences.setup_complete) model.cancelInterests() else model.backToInterests() }
-    if (s.step != SetupStep.Done) {
-        BackHandler(s.step == SetupStep.Location || s.preferences.setup_complete) {
-            setupBack()
+    LaunchedEffect(s.step, s.locationOnboarding, s.locationStatus, s.locationBusy, saving, waitingForSession) {
+        if (!saving && !waitingForSession && model.takeLocationCompletion()) finish()
+    }
+    val setupBack = {
+        if (!saving) {
+            if (s.preferences.setup_complete && s.locationOnboarding) finish()
+            else if (s.preferences.setup_complete) model.cancelInterests() else model.backToInterests()
         }
+    }
+    if (s.step == SetupStep.Starting) { Box(Modifier.fillMaxSize().background(C.Porcelain)); return }
+    if (s.step != SetupStep.Done) {
+        BackHandler(s.step == SetupStep.Location || s.preferences.setup_complete) { setupBack() }
         AnimatedContent(s.step, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) }, label = "setup transition") { step ->
-            if (step == SetupStep.Interests) InterestsScreen(s, a.busy, a.notice != null,
+            if (step == SetupStep.Interests) InterestsScreen(s, saving, a.notice != null,
                 model::toggleInterest, { if (s.preferences.setup_complete) finish() else model.chooseLocation() },
-                if (s.preferences.setup_complete) model::cancelInterests else null)
-            else LocationScreen(s, a.busy, a.notice != null, allow, finish, setupBack,
-                { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }, { openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS) })
+                if (s.preferences.setup_complete) setupBack else null,
+                waitingForSession, if (waitingForSession && !a.busy) account::refresh else null)
+            else LocationScreen(s, saving, a.notice != null, allow, finish, setupBack,
+                { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }, { openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS) },
+                waitingForSession, if (waitingForSession && !a.busy) account::refresh else null)
         }
         return
     }

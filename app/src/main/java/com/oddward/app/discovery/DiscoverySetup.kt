@@ -47,7 +47,8 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
 @Composable internal fun Copy(text: String, modifier: Modifier = Modifier, color: Color = C.Muted) {
     Text(text, modifier, fontFamily = Interface, fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, color = color)
 }
-@Composable fun InterestsScreen(state: DiscoveryState, busy: Boolean, failed: Boolean, onToggle: (String) -> Unit, onContinue: () -> Unit, onBack: (() -> Unit)?) {
+@Composable fun InterestsScreen(state: DiscoveryState, busy: Boolean, failed: Boolean, onToggle: (String) -> Unit, onContinue: () -> Unit, onBack: (() -> Unit)?,
+    waitingForSession: Boolean = false, onRetrySession: (() -> Unit)? = null) {
     val photos = listOf(R.drawable.interest_architecture, R.drawable.interest_histories, R.drawable.interest_museums,
         R.drawable.interest_nature, R.drawable.interest_art, R.drawable.interest_engineering)
     GlassScene(Modifier.fillMaxSize(), background = {
@@ -81,18 +82,24 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
             }
             Copy(stringResource(R.string.interests_note))
             if (failed) Copy(stringResource(R.string.setup_failed), color = C.Clay)
-            SolidButton(stringResource(if (busy) R.string.setup_saving else R.string.interests_continue, state.interests.size), onContinue, enabled = !busy)
+            if (waitingForSession) {
+                Copy(stringResource(R.string.setup_session_wait))
+                if (onRetrySession != null) TextAction(stringResource(R.string.retry), onRetrySession)
+            }
+            SolidButton(stringResource(if (waitingForSession) R.string.setup_checking else if (busy) R.string.setup_saving else R.string.interests_continue, state.interests.size),
+                onContinue, enabled = !busy && !waitingForSession)
         }
     }, controls = {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) GlassBack(onBack) else Spacer(Modifier.size(48.dp))
+            if (onBack != null) GlassBack(onBack, enabled = !busy) else Spacer(Modifier.size(48.dp))
             Spacer(Modifier.weight(1f)); Brand(); Spacer(Modifier.weight(1f)); Spacer(Modifier.size(48.dp))
         }
     })
 }
 @Composable fun LocationScreen(state: DiscoveryState, busy: Boolean, failed: Boolean, onAllow: () -> Unit,
-    onContinue: () -> Unit, onBack: () -> Unit, onManageAccess: () -> Unit, onEnableLocation: () -> Unit) {
-    val preferences = state.preferences.setup_complete
+    onContinue: () -> Unit, onBack: () -> Unit, onManageAccess: () -> Unit, onEnableLocation: () -> Unit,
+    waitingForSession: Boolean = false, onRetrySession: (() -> Unit)? = null) {
+    val preferences = state.preferences.setup_complete && !state.locationOnboarding
     GlassScene(Modifier.fillMaxSize(), background = {
         Column(Modifier.fillMaxSize().background(C.Porcelain).safeDrawingPadding().padding(top = 84.dp)) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("location-explanation")
@@ -123,6 +130,10 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
             Column(Modifier.fillMaxWidth().background(C.Porcelain).testTag("location-actions")
                 .padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (failed) Copy(stringResource(R.string.setup_failed), color = C.Clay)
+                if (waitingForSession) {
+                    Copy(stringResource(R.string.setup_session_wait))
+                    if (onRetrySession != null) TextAction(stringResource(R.string.retry), onRetrySession)
+                }
                 SolidButton(stringResource(when {
                     state.locationBusy -> R.string.location_busy
                     state.locationGranted && !state.locationEnabled -> R.string.location_enable
@@ -134,13 +145,13 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
                     !state.locationGranted && state.locationStatus == LocationStatus.Denied -> onManageAccess
                     else -> onAllow
                 }, Modifier.testTag("location-access-action"), background = C.Moss, enabled = !state.locationBusy && !busy)
-                SolidButton(stringResource(if (busy) R.string.setup_saving else if (preferences) R.string.location_done else R.string.location_continue),
-                    onContinue, enabled = !busy && !state.locationBusy)
+                SolidButton(stringResource(if (waitingForSession) R.string.setup_checking else if (busy) R.string.setup_saving else if (preferences) R.string.location_done else R.string.location_continue),
+                    onContinue, enabled = !busy && !waitingForSession)
                 if (preferences && state.locationGranted) TextAction(stringResource(R.string.location_manage), onManageAccess,
                     Modifier.align(Alignment.CenterHorizontally), enabled = !busy)
             }
         }
-    }, controls = { GlassBack(onBack, Modifier.statusBarsPadding().padding(20.dp)) })
+    }, controls = { GlassBack(onBack, Modifier.statusBarsPadding().padding(20.dp), enabled = !busy) })
 }
 internal fun locationRippleProgress(phase: Float, ring: Int) = (phase + ring / 3f) % 1f
 @Composable private fun LocationArtwork(modifier: Modifier) {

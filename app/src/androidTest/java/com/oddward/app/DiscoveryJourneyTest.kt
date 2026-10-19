@@ -3,6 +3,7 @@ package com.oddward.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.WindowInsets
@@ -205,6 +206,47 @@ class DiscoveryJourneyTest {
         compose.onNodeWithTag("place-detail-scroll").performTouchInput { swipeDown() }
         compose.onNodeWithText("Directions", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(abs(compose.onNodeWithTag("directions-action").fetchSemanticsNode().boundsInRoot.width - expanded.width) <= 1f)
+    }
+
+    @Test fun returningAccountLocationPromptKeepsSavedInterestsAndCanContinueDuringDetection() {
+        var continued = false
+        val state = DiscoveryState(preferences = AccountPreferences(listOf("nature"), "guwahati", true),
+            interests = setOf("nature"), step = SetupStep.Location, locationOnboarding = true, locationBusy = true)
+        compose.setContent { OddwardTheme { LocationScreen(state, false, false, {}, { continued = true }, {}, {}, {}) } }
+        compose.onNodeWithText("Find the unusual, nearby.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start exploring").assertIsEnabled().performClick()
+        compose.runOnIdle { assertTrue(continued) }
+        compose.onNodeWithText("Done").assertDoesNotExist()
+    }
+    @Test fun locationChoiceSurvivesSettingsRecreationWithoutCrossingGuestOrAccountBoundaries() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = LocalDiscoverySettings(context)
+        assertFalse(settings.locationSkipped("owner")); assertFalse(settings.locationSkipped(null))
+        settings.setLocationSkipped("owner", true)
+        val restored = LocalDiscoverySettings(context)
+        assertTrue(restored.locationSkipped("owner")); assertFalse(restored.locationSkipped("other-owner"))
+        assertFalse(restored.locationSkipped(null))
+        restored.setLocationSkipped(null, true)
+        assertFalse(restored.locationSkipped("guest"))
+        restored.setLocationSkipped("owner", false)
+        assertFalse(LocalDiscoverySettings(context).locationSkipped("owner"))
+    }
+    @Test fun savingHasExplicitDisabledStatesInLocationSetup() {
+        val state = DiscoveryState(locationOnboarding = true)
+        compose.setContent { OddwardTheme { LocationScreen(state, true, false, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Saving your choices…").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Back").assertIsNotEnabled()
+
+    }
+
+    @Test fun anUnconfirmedSessionShowsCheckingAndAnActionableRetryInsteadOfPretendingToSave() {
+        var retried = false
+        compose.setContent { OddwardTheme { LocationScreen(DiscoveryState(locationOnboarding = true), false, false,
+            {}, {}, {}, {}, {}, waitingForSession = true, onRetrySession = { retried = true }) } }
+        compose.onNodeWithText("Checking your account…").assertIsNotEnabled()
+        compose.onNodeWithText("Allow location access").assertIsEnabled()
+        compose.onNodeWithText("Try again").performClick()
+        compose.runOnIdle { assertTrue(retried) }
     }
 
 }

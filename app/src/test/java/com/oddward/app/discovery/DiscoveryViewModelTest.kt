@@ -17,6 +17,9 @@ class DiscoveryViewModelTest {
     private val guwahati = Locality("guwahati", "Guwahati", "India", 26.1445, 91.7362, 60.0)
     private val settings = object : DiscoverySettings {
         var saved = AccountPreferences()
+        val skipped = mutableMapOf<String?, Boolean>()
+        override fun locationSkipped(owner: String?) = skipped[owner] == true
+        override fun setLocationSkipped(owner: String?, skipped: Boolean) { this.skipped[owner] = skipped }
         override fun guest() = saved
         override fun saveGuest(preferences: AccountPreferences) { saved = preferences }
     }
@@ -92,6 +95,8 @@ class DiscoveryViewModelTest {
         model.open("owner", AccountPreferences(listOf("art"), "guwahati", true))
         assertEquals(SetupStep.Interests, model.state.step); assertEquals(setOf("nature"), model.state.interests)
         model.setupSaved(AccountPreferences(listOf("nature"), "guwahati", true)); runCurrent()
+        assertEquals(SetupStep.Location, model.state.step)
+        model.setupSaved(model.state.preferences); runCurrent()
         assertEquals(SetupStep.Done, model.state.step)
         model.editInterests(); model.toggleInterest("museums"); model.cancelInterests()
         assertEquals(setOf("nature"), model.state.interests)
@@ -168,6 +173,89 @@ class DiscoveryViewModelTest {
         model.filterInterest("unknown"); assertEquals("nature", model.state.feedInterest)
         model.filterInterest(null); runCurrent(); assertNull(model.state.feedInterest)
         assertEquals(listOf("histories"), model.state.preferences.interests)
+    }
+    @Test fun completedAccountOnANewDeviceStillGetsLocationOnboardingWithItsSavedInterests() = runTest(dispatcher) {
+        val p = AccountPreferences(listOf("nature"), "guwahati", true)
+        val model = DiscoveryViewModel(FakeApi(), settings)
+        model.open("returning-owner", p, locationGranted = false, locationEnabled = true); runCurrent()
+        assertEquals(SetupStep.Location, model.state.step); assertTrue(model.state.locationOnboarding)
+        assertEquals(setOf("nature"), model.state.interests); assertEquals(p, model.state.preferences)
+        model.open("returning-owner", p.copy(interests = listOf("art")), false, true)
+        assertEquals(SetupStep.Location, model.state.step); assertTrue(model.state.locationOnboarding)
+    }
+    @Test fun anExistingGrantOpensHomeButARevokedGrantPromptsOnTheNextLaunch() = runTest(dispatcher) {
+        val p = AccountPreferences(locality_slug = "guwahati", setup_complete = true)
+        val model = DiscoveryViewModel(FakeApi(), settings)
+        model.open("owner", p, true, true); runCurrent(); assertEquals(SetupStep.Done, model.state.step)
+        model.clear(); model.open("owner", p, false, true); runCurrent()
+        assertEquals(SetupStep.Location, model.state.step)
+    }
+    @Test fun explicitSkipIsLocalToTheOwnerAndClearedAfterGrantingAccess() = runTest(dispatcher) {
+        val p = AccountPreferences(locality_slug = "guwahati", setup_complete = true)
+        val model = DiscoveryViewModel(FakeApi(), settings); model.open("owner", p, false, true); runCurrent()
+        model.locationDenied(); model.setupSaved(p); runCurrent()
+        assertTrue(settings.locationSkipped("owner"))
+        model.clear(); model.open("owner", p, false, true); runCurrent(); assertEquals(SetupStep.Done, model.state.step)
+        model.clear(); model.open("other-owner", p, false, true); runCurrent(); assertEquals(SetupStep.Location, model.state.step)
+        model.clear(); model.open("owner", p, true, true); model.locationAccess(true, true); runCurrent()
+        assertFalse(settings.locationSkipped("owner"))
+        model.clear(); model.open("owner", p, false, true); runCurrent(); assertEquals(SetupStep.Location, model.state.step)
+    }
+    @Test fun onboardingMatchIsConsumedOnceButPreferencesRefreshNeverAutoCompletes() = runTest(dispatcher) {
+        val p = AccountPreferences(listOf("nature"), "guwahati", true)
+        val model = DiscoveryViewModel(FakeApi(), settings); model.open("owner", p, false, true); runCurrent()
+        model.locationAccess(true, true); model.locate { Coordinates(26.14, 91.74) }; runCurrent()
+        assertTrue(model.takeLocationCompletion()); assertFalse(model.takeLocationCompletion())
+        model.setupSaved(p); runCurrent(); assertEquals(SetupStep.Done, model.state.step)
+        assertFalse(settings.locationSkipped("owner"))
+        model.chooseLocation(); model.locate { Coordinates(26.14, 91.74) }; runCurrent()
+        assertFalse(model.state.locationOnboarding); assertFalse(model.takeLocationCompletion())
+        assertEquals(SetupStep.Location, model.state.step)
+    }
+    @Test fun cancelledOrOutsideFixesCannotAutoCompleteAndDenialSurvivesResume() = runTest(dispatcher) {
+        val model = DiscoveryViewModel(FakeApi(), settings)
+        model.open("owner", AccountPreferences(setup_complete = true), false, true); runCurrent()
+        model.locationDenied(); model.locationAccess(false, true)
+        assertEquals(LocationStatus.Denied, model.state.locationStatus)
+        model.locate { Coordinates(28.6, 77.2) }; runCurrent()
+        assertFalse(model.takeLocationCompletion()); assertEquals(LocationStatus.OutsideRegion, model.state.locationStatus)
+        val late = CompletableDeferred<Coordinates>()
+        model.locate { withContext(NonCancellable) { late.await() } }; runCurrent()
+        model.cancelLocation(); model.setupSaved(model.state.preferences)
+        late.complete(Coordinates(26.14, 91.74)); runCurrent()
+        assertEquals(SetupStep.Done, model.state.step); assertFalse(model.takeLocationCompletion())
+        assertNotEquals(LocationStatus.Matched, model.state.locationStatus)
+    }
+    @Test fun cachedFixMustBeRecentAccurateAndWithinCoordinateBounds() {
+        val point = Coordinates(26.14, 91.74)
+        assertTrue(usableApproximateFix(point, 0, 1000f)); assertTrue(usableApproximateFix(point, 120_000, 10_000f))
+        assertFalse(usableApproximateFix(point, 120_001, 1000f)); assertFalse(usableApproximateFix(point, -1, 1000f))
+        assertFalse(usableApproximateFix(point, 1000, 10_001f)); assertFalse(usableApproximateFix(point, 1000, Float.NaN))
+        assertFalse(usableApproximateFix(Coordinates(Double.NaN, 91.7), 1000, 1000f))
+        assertFalse(usableApproximateFix(Coordinates(91.0, 91.7), 1000, 1000f))
+    }
+    @Test fun enablingDeviceLocationClearsAFailedAttemptAndAllowsANewOnboardingFix() = runTest(dispatcher) {
+        val model = DiscoveryViewModel(FakeApi(), settings)
+        model.open("owner", AccountPreferences(setup_complete = true), true, false); runCurrent()
+        assertEquals(SetupStep.Location, model.state.step)
+        model.locate { null }; runCurrent(); assertEquals(LocationStatus.Unavailable, model.state.locationStatus)
+        model.locationAccess(true, true); assertNull(model.state.locationStatus)
+        model.locate { Coordinates(26.14, 91.74) }; runCurrent(); assertTrue(model.takeLocationCompletion())
+    }
+    @Test fun finishingOnlyTheDevicePromptKeepsThePrefetchedFeedAndDoesNotWritePreferences() = runTest(dispatcher) {
+        var requests = 0
+        val api = object : DiscoveryApi by FakeApi() {
+            override suspend fun places(locality: String, interests: Set<String>, cursor: String?, collection: String?): PlacePage {
+                requests++; return PlacePage(listOf(place("ready")), null)
+            }
+        }
+        val p = AccountPreferences(listOf("nature"), "guwahati", true)
+        val model = DiscoveryViewModel(api, settings); model.open("owner", p, false, true); runCurrent()
+        assertEquals(1, requests); assertEquals(SetupStep.Location, model.state.step)
+        model.locationAccess(true, true); model.locate { Coordinates(26.14, 91.74) }; runCurrent()
+        assertTrue(model.takeLocationCompletion()); model.finishDeviceLocation(); runCurrent()
+        assertEquals(SetupStep.Done, model.state.step); assertEquals(listOf("ready"), model.state.places.map { it.id })
+        assertEquals(1, requests); assertEquals(p, model.state.preferences); assertFalse(settings.locationSkipped("owner"))
     }
     private inner class FakeApi : DiscoveryApi {
         var fail = false

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -95,9 +96,9 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 }
 
 @Composable
-fun GlassBack(onClick: () -> Unit, modifier: Modifier = Modifier, dark: Boolean = false) {
+fun GlassBack(onClick: () -> Unit, modifier: Modifier = Modifier, dark: Boolean = false, enabled: Boolean = true) {
     val label = stringResource(R.string.back)
-    GlassSurface(modifier.size(48.dp).semantics { contentDescription = label }, dark, onClick) {
+    GlassSurface(modifier.size(48.dp).semantics { contentDescription = label; if (!enabled) disabled() }, dark, if (enabled) onClick else null) {
         Glyph(GlyphKind.Back, color = if (dark) Color.White else C.Ink)
     }
 }

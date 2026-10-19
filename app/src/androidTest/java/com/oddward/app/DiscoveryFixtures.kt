@@ -9,6 +9,9 @@ internal fun clearDiscoverySettings() {
 }
 internal class TestDiscoverySettings : DiscoverySettings {
     var preferences = AccountPreferences()
+    var skippedLocation = true
+    override fun locationSkipped(owner: String?) = skippedLocation
+    override fun setLocationSkipped(owner: String?, skipped: Boolean) { skippedLocation = skipped }
     override fun guest() = preferences
     override fun saveGuest(preferences: AccountPreferences) { this.preferences = preferences }
 }
