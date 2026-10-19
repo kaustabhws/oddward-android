@@ -2,7 +2,12 @@ package com.oddward.app
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -26,6 +31,46 @@ import org.junit.Test
 class DiscoveryJourneyTest {
     @get:Rule val compose = createComposeRule()
     @Before fun reset() = clearDiscoverySettings()
+    @Test fun heldSelectionMagnifiesWhileOuterDockAndAddKeepTheirBounds() {
+        var tab by androidx.compose.runtime.mutableStateOf(MainTab.Home)
+        compose.setContent { OddwardTheme {
+            com.oddward.core.designsystem.glass.GlassScene(background = {}, controls = {
+                DiscoveryDock(tab, false, { tab = it }, {}, Modifier.align(Alignment.Center))
+            })
+        } }
+        val before = compose.onNodeWithTag("nav-home").fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNodeWithTag("main-nav-pill").fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithTag("add-nav-pill").fetchSemanticsNode().boundsInRoot
+        val idlePixels = compose.onRoot().captureToImage().toPixelMap()
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(before.center) }
+        compose.mainClock.advanceTimeBy(240)
+        val pressed = compose.onNodeWithTag("nav-home").fetchSemanticsNode().boundsInRoot
+        assertTrue(pressed.width > before.width * 1.05f)
+        // Rendered pixels, not layout bounds: a clipped lens previously passed the geometry checks.
+        val heldPixels = compose.onRoot().captureToImage().toPixelMap()
+        var changedAboveBar = 0
+        for (y in dock.top.toInt() - 8 until dock.top.toInt() - 2) {
+            for (x in before.center.x.toInt() - 12..before.center.x.toInt() + 12) {
+                val idle = idlePixels[x, y]; val held = heldPixels[x, y]
+                if (abs(idle.red - held.red) + abs(idle.green - held.green) + abs(idle.blue - held.blue) > .03f) changedAboveBar++
+            }
+        }
+        assertTrue("Pressed lens must draw above the outer capsule", changedAboveBar > 3)
+        assertEquals(dock, compose.onNodeWithTag("main-nav-pill").fetchSemanticsNode().boundsInRoot)
+        assertEquals(add, compose.onNodeWithTag("add-nav-pill").fetchSemanticsNode().boundsInRoot)
+        val saved = compose.onNodeWithTag("nav-saved").fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput { moveTo(saved, delayMillis = 200) }
+        compose.mainClock.advanceTimeBy(120)
+        assertEquals(dock, compose.onNodeWithTag("main-nav-pill").fetchSemanticsNode().boundsInRoot)
+        assertEquals(add, compose.onNodeWithTag("add-nav-pill").fetchSemanticsNode().boundsInRoot)
+        compose.onRoot().performTouchInput { cancel() }
+        compose.mainClock.advanceTimeBy(1600)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("nav-home").assertIsSelected()
+        assertEquals(before.width, compose.onNodeWithTag("nav-home").fetchSemanticsNode().boundsInRoot.width, 1f)
+        assertEquals(dock, compose.onNodeWithTag("main-nav-pill").fetchSemanticsNode().boundsInRoot)
+    }
     @Test fun cachedAccountOpensHomeBeforeServerValidationAndRevocationRemovesItsData() {
         var identity: AuthIdentity? = AuthIdentity("cached-owner", "fixture@example.com", true)
         val auth = object : AuthGateway by UnavailableAuth {
@@ -114,17 +159,22 @@ class DiscoveryJourneyTest {
         compose.onRoot().performTouchInput { down(selected); moveTo(Offset(saved.x, selected.y - 150f), delayMillis = 200); up() }
         compose.onNodeWithTag("nav-map").assertIsSelected()
     }
-    @Test fun homeAndYouUseExactlyTheSameHeaderPositionAndHomeStartsWithAllCuriosities() {
+    @Test fun onlyHomeHasTheSearchHeaderAndReturningKeepsItsPosition() {
         val settings = TestDiscoverySettings().apply { preferences = AccountPreferences(listOf("histories"), "guwahati", true) }
         val model = DiscoveryViewModel(TestDiscoveryApi(), settings)
         val account = AccountViewModel()
         compose.setContent { OddwardTheme { DiscoveryHost(account, model, {}, {}, {}) } }
         compose.onNodeWithText("All curiosities").assertIsSelected()
         val brand = compose.onNodeWithTag("discovery-brand").fetchSemanticsNode().boundsInRoot
-        val city = compose.onNodeWithTag("discovery-city").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithTag("open-search").fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("nav-you").performClick()
+        compose.onNodeWithTag("discovery-brand").assertDoesNotExist()
+        compose.onNodeWithTag("open-search").assertDoesNotExist()
+        compose.onNodeWithTag("nav-saved").performClick()
+        compose.onNodeWithTag("open-search").assertDoesNotExist()
+        compose.onNodeWithTag("nav-home").performClick()
         assertEquals(brand, compose.onNodeWithTag("discovery-brand").fetchSemanticsNode().boundsInRoot)
-        assertEquals(city, compose.onNodeWithTag("discovery-city").fetchSemanticsNode().boundsInRoot)
+        assertEquals(search, compose.onNodeWithTag("open-search").fetchSemanticsNode().boundsInRoot)
     }
     @Test fun locationActionsStayPinnedAtLargeTextAndGrantedPreferencesDoNotRepeatOnboarding() {
         compose.setContent {

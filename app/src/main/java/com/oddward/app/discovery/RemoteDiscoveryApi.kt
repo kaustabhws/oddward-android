@@ -23,8 +23,9 @@ interface DiscoveryService {
     @GET("v1/places/{id}") suspend fun place(@Path("id") id: String): Response<ResponseBody>
     @GET("v1/places") suspend fun searchPlaces(@QueryMap parameters: Map<String, String>): Response<ResponseBody>
     @GET("v1/collections") suspend fun searchCollections(@QueryMap parameters: Map<String, String>): Response<ResponseBody>
+    @GET("v1/map-clusters") suspend fun map(@QueryMap parameters: Map<String, String>): Response<ResponseBody>
 }
-class RemoteDiscoveryApi internal constructor(private val service: DiscoveryService) : DiscoveryApi, SearchApi {
+class RemoteDiscoveryApi internal constructor(private val service: DiscoveryService) : DiscoveryApi, SearchApi, MapApi {
     private val json = Json { ignoreUnknownKeys = true }
     private suspend inline fun <reified T> read(crossinline call: suspend () -> Response<ResponseBody>): T = withContext(Dispatchers.IO) {
         val response = try { call() } catch (_: IOException) { throw DiscoveryException(DiscoveryFailure.Network) }
@@ -39,11 +40,14 @@ class RemoteDiscoveryApi internal constructor(private val service: DiscoveryServ
     }
     private fun valid(place: Place): Place {
         val id = runCatching { UUID.fromString(place.id).toString() }.getOrNull()
+        val locationSource = place.location?.source_url?.toHttpUrlOrNull()
+        if (place.location != null && (locationSource == null || !locationSource.isHttps || locationSource.username.isNotEmpty() || locationSource.password.isNotEmpty() ||
+                !Regex("\\d{4}-\\d{2}-\\d{2}").matches(place.location.checked_at))) throw DiscoveryException(DiscoveryFailure.Unavailable)
         if (id != place.id || place.title.length !in 3..120 || place.summary.length > 280 || place.story.length > 10000 ||
             (place.duration_minutes != null && place.duration_minutes !in 1..1440) || (place.fee_category != null && place.fee_category !in listOf("free", "paid")) ||
             (listOf(place.duration_minutes, place.fee_category, place.appointment_free, place.step_free, place.seating).any { it != null } &&
                 (place.facts_checked_at == null || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(place.facts_checked_at))) ||
-            place.category !in InterestIds || place.images.size > 8 || place.images.any { image ->
+            place.location?.valid() == false || place.category !in InterestIds || place.images.size > 8 || place.images.any { image ->
                 val u = image.url.toHttpUrlOrNull(); u == null || !u.isHttps || u.username.isNotEmpty() || u.password.isNotEmpty() || image.attribution.isBlank()
             }) throw DiscoveryException(DiscoveryFailure.Unavailable)
         return place
@@ -87,11 +91,31 @@ class RemoteDiscoveryApi internal constructor(private val service: DiscoveryServ
         }
     }
     companion object {
+        fun maps(base: String): MapApi = create(base) as? MapApi ?: UnavailableMap
         fun search(base: String): SearchApi = create(base) as? SearchApi ?: UnavailableSearch
         fun create(base: String): DiscoveryApi {
             val u = base.toHttpUrlOrNull()
             if (u == null || !u.isHttps || u.username.isNotEmpty() || u.password.isNotEmpty() || u.encodedPath != "/" || u.query != null || u.fragment != null) return UnavailableDiscovery
             return RemoteDiscoveryApi(Retrofit.Builder().baseUrl(u).client(RemoteAccountApi.httpClient).build().create(DiscoveryService::class.java))
+        }
+    }
+    override suspend fun map(area: MapArea, filters: SearchFilters): MapPage {
+        if (!area.valid() || !filters.valid()) throw DiscoveryException(DiscoveryFailure.InvalidQuery)
+        return read<MapPage> { service.map((area.parameters(filters) - "limit") + ("zoom" to area.zoom.toString())) }.also { page ->
+            if (page.items.size > 128 || page.items.map { it.key }.distinct().size != page.items.size || page.items.any {
+                it.key.length !in 1..100 || it.latitude !in -85.051129..85.051129 || it.longitude !in -180.0..180.0 || it.count < 1 ||
+                    (it.count == 1) != (it.place != null) || (it.place != null && it.place.location == null)
+            }) throw DiscoveryException(DiscoveryFailure.Unavailable)
+            page.items.mapNotNull { it.place }.forEach(::valid)
+        }
+    }
+    override suspend fun mapPlaces(area: MapArea, filters: SearchFilters, cursor: String?): PlacePage {
+        if (!area.valid()) throw DiscoveryException(DiscoveryFailure.InvalidQuery)
+        checkSearch("", filters, cursor)
+        return read<PlacePage> { service.searchPlaces(area.parameters(filters, cursor)) }.also { page ->
+            if (page.items.size > 12 || (page.next_cursor?.length ?: 0) > 1024 || page.items.map { it.id }.distinct().size != page.items.size || page.items.any { it.location == null })
+                throw DiscoveryException(DiscoveryFailure.Unavailable)
+            page.items.forEach(::valid)
         }
     }
 }

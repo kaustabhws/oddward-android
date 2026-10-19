@@ -10,13 +10,13 @@ TARGET = ANDROID / "core/designsystem/src/main/java/com/oddward/core/designsyste
 FILES = [
     "Backdrop.kt", "BackdropEffectScope.kt", "DrawBackdropModifier.kt", "Platform.kt",
     "RuntimeShader.kt", "RuntimeShaderCache.kt",
-    "backdrops/LayerBackdrop.kt", "backdrops/LayerBackdropModifier.kt",
+    "backdrops/LayerBackdrop.kt", "backdrops/LayerBackdropModifier.kt", "backdrops/CombinedBackdrop.kt",
     "effects/Blur.kt", "effects/ColorFilter.kt", "effects/Lens.kt", "effects/RenderEffect.kt",
     "highlight/Highlight.kt", "highlight/HighlightStyle.kt", "highlight/HighlightModifier.kt",
     "shadow/Shadow.kt", "shadow/ShadowModifier.kt", "shadow/InnerShadow.kt", "shadow/InnerShadowModifier.kt",
     "internal/ShapeProvider.kt", "internal/Shaders.kt", "internal/RenderEffect.kt",
     "internal/Paint.kt", "internal/Outline.kt", "internal/LayerRecorder.kt", "internal/InverseLayerScope.kt",
-    "catalog/utils/InteractiveHighlight.kt", "catalog/utils/DragGestureInspector.kt",
+    "catalog/utils/InteractiveHighlight.kt", "catalog/utils/DragGestureInspector.kt", "catalog/utils/DampedDragAnimation.kt",
 ]
 
 def main():

@@ -162,7 +162,7 @@ class DiscoveryViewModel(private val api: DiscoveryApi, private val settings: Di
     }
     fun refresh() { load(reset = true) }
     fun loadMore() { if (state.nextCursor != null) load(reset = false) }
-    fun openCollection(collection: EditorialCollection) { state = state.copy(collection = collection, places = emptyList(), nextCursor = null); refresh() }
+    fun openCollection(collection: EditorialCollection) { state = state.copy(tab = MainTab.Home, collection = collection, places = emptyList(), nextCursor = null); refresh() }
     fun closeCollection() { state = state.copy(collection = null, places = emptyList(), nextCursor = null); refresh() }
     private fun load(reset: Boolean) {
         if (!reset && state.loading) return

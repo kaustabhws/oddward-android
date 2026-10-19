@@ -40,12 +40,12 @@ import com.oddward.core.designsystem.glass.GlassSurface
 
 internal val InterestLabels = listOf(R.string.interest_architecture, R.string.interest_histories, R.string.interest_museums,
     R.string.interest_nature, R.string.interest_art, R.string.interest_engineering)
-@Composable internal fun Heading(text: String, modifier: Modifier = Modifier, size: Int = 34) {
-    Text(text, modifier.semantics { heading() }, fontFamily = Editorial, fontSize = size.sp, lineHeight = (size + 5).sp,
+@Composable internal fun Heading(text: String, modifier: Modifier = Modifier, size: Int = 28) {
+    Text(text, modifier.semantics { heading() }, fontFamily = Editorial, fontSize = size.sp, lineHeight = (size + 4).sp,
         fontWeight = FontWeight.Medium, color = C.Ink)
 }
 @Composable internal fun Copy(text: String, modifier: Modifier = Modifier, color: Color = C.Muted) {
-    Text(text, modifier, fontFamily = Interface, fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, color = color)
+    Text(text, modifier, fontFamily = Interface, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = color)
 }
 @Composable fun InterestsScreen(state: DiscoveryState, busy: Boolean, failed: Boolean, onToggle: (String) -> Unit, onContinue: () -> Unit, onBack: (() -> Unit)?,
     waitingForSession: Boolean = false, onRetrySession: (() -> Unit)? = null) {
@@ -53,7 +53,7 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
         R.drawable.interest_nature, R.drawable.interest_art, R.drawable.interest_engineering)
     GlassScene(Modifier.fillMaxSize(), background = {
         Column(Modifier.fillMaxSize().background(C.Porcelain).safeDrawingPadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp).padding(top = 96.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            .padding(horizontal = 22.dp).padding(top = 96.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Eyebrow(stringResource(R.string.setup_eyebrow))
             Heading(stringResource(R.string.interests_title))
             Copy(stringResource(R.string.interests_body))
@@ -61,7 +61,7 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { id ->
                         val index = InterestIds.indexOf(id); val selected = id in state.interests
-                        GlassScene(Modifier.weight(1f).height(140.dp).clip(RoundedCornerShape(22.dp))
+                        GlassScene(Modifier.weight(1f).height(124.dp).clip(RoundedCornerShape(22.dp))
                             .border(if (selected) 3.dp else 0.dp, if (selected) C.Ink else Color.Transparent, RoundedCornerShape(22.dp))
                             .testTag("interest-" + id).toggleable(selected, enabled = !busy, role = Role.Checkbox, onValueChange = { onToggle(id) }),
                             background = {
@@ -103,8 +103,8 @@ internal val InterestLabels = listOf(R.string.interest_architecture, R.string.in
     GlassScene(Modifier.fillMaxSize(), background = {
         Column(Modifier.fillMaxSize().background(C.Porcelain).safeDrawingPadding().padding(top = 84.dp)) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("location-explanation")
-                .padding(horizontal = 24.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                LocationArtwork(Modifier.fillMaxWidth().height(275.dp).clip(RoundedCornerShape(30.dp)))
+                .padding(horizontal = 24.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LocationArtwork(Modifier.fillMaxWidth().height(235.dp).clip(RoundedCornerShape(30.dp)))
                 Eyebrow(stringResource(if (preferences) R.string.you_location else R.string.location_eyebrow))
                 Heading(stringResource(if (preferences) R.string.location_preferences_title else R.string.location_title))
                 Copy(stringResource(when {

@@ -56,6 +56,13 @@
     "changes": "Package/import namespace only; original notices preserved."
   },
   {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/backdrops/CombinedBackdrop.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/backdrops/CombinedBackdrop.kt",
+    "source_sha256": "efcde8439349f100e0245c51d150e416fd8c8f778827e5f17e00bb1ab02fd5d0",
+    "target_sha256": "943efdb59547b5af9fb802b47150a6222fbfabb2d1d5aaf107580555a526c384",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
     "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/effects/Blur.kt",
     "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/effects/Blur.kt",
     "source_sha256": "33ba353205d6dfa960c4ed2a7e59bc252e8d144026929eee5545f6ef989eab31",
@@ -193,6 +200,13 @@
     "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/catalog/utils/DragGestureInspector.kt",
     "source_sha256": "8d06d6e41be8eb59d84ddf8184cb4aeaea7c138fdb7df5fdbb52b3e26860e15a",
     "target_sha256": "0168bd41f1abca822c029810921e125227d555cb7b97e7fc42cb55408e1e9a2a",
+    "changes": "Package/import namespace only; original notices preserved."
+  },
+  {
+    "source": "Convx/app/src/main/kotlin/com/convx/music/ui/component/backdrop/catalog/utils/DampedDragAnimation.kt",
+    "target": "android/core/designsystem/src/main/java/com/oddward/core/designsystem/glass/backdrop/catalog/utils/DampedDragAnimation.kt",
+    "source_sha256": "cda1759c03362e0efc769e55edbcc923386af2e1a9a1d934a229ac6949ebe351",
+    "target_sha256": "d545d86543c48851328dadd13ddb737d787ab57c43035740ce9859dacd967cab",
     "changes": "Package/import namespace only; original notices preserved."
   }
 ]

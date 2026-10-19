@@ -89,7 +89,7 @@ def main():
         for name in re.findall(r"\bR\.font\.(\w+)", text):
             assert name in font_names, f"Missing font {name}: {path}"
     manifest = json.loads((ROOT / "core/designsystem/glass-source-manifest.json").read_text())
-    assert len(manifest) == 28
+    assert len(manifest) == 30
     compare_source = (REPO / "Convx").is_dir()
     for record in manifest:
         source = REPO / record["source"]
@@ -115,9 +115,13 @@ def main():
     application = app_manifest.find("application")
     assert application.attrib[android + "allowBackup"] == "false"
     assert application.attrib[android + "usesCleartextTraffic"] == "false"
-    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET", "android.permission.ACCESS_COARSE_LOCATION"}
+    # Mapbox Compose omits this native plugin: its force-unwrapping getter crashes during map preload.
+    map_screen = (ROOT / "app/src/main/java/com/oddward/app/discovery/MapScreen.kt").read_text(encoding="utf-8")
+    assert "import com.mapbox.maps.plugin.attribution.attribution" not in map_screen, "Register/access attribution explicitly in Compose maps"
+    assert "Plugin.MAPBOX_ATTRIBUTION_PLUGIN_ID" not in map_screen, "Use Compose AttributionControl, not native attribution registration"
+    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"}
     print(f"Passed static checks: {len(sources)} Kotlin/build files, {len(xml_files)} XML files, "
-          f"{len(assets)} downloaded assets, 28 verified imported glass hashes.")
+          f"{len(assets)} downloaded assets, 30 verified imported glass hashes.")
     print("Convx source comparison: " + ("passed" if compare_source else "not present; bundled hashes verified"))
     print("Static checker only; run Gradle tests and lint separately.")
 

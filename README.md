@@ -1,12 +1,84 @@
 # Oddward Android
 
-Standalone Android repository: [clone and configure a new laptop](SETUP.md). Source, Gradle wrapper, assets, glass implementation and twelve public contract fixtures are included. Firebase configuration, signing keys, local settings and build outputs are ignored. Links beginning with `../` below refer to the original multi-project workspace; they are not needed to build this repository.
+Standalone Android repository: [clone and configure a new laptop](SETUP.md). Source, Gradle wrapper, assets, glass implementation and public contract fixtures are included. Firebase configuration, signing keys, local settings and build outputs are ignored. Links beginning with `../` below refer to the original multi-project workspace; they are not needed to build this repository.
 
 Approved visual reference: `../android-app-design/` (approximately 95% fidelity, with minor alignment corrections). Glass rendering/interaction comes specifically from `../Convx/`, not the reference's basic CSS effect. See [design and liquid-glass source note](../docs/21-design-and-liquid-glass.md) for exact files and the glass-only reuse boundary.
 
 Implementation home for the Kotlin + Jetpack Compose application. The visual system is custom Oddward editorial design with liquid-glass navigation/controls, as specified in [the root design prompt](../DESIGN_PROMPT.md). Material components may supply implementation primitives without dictating the visual identity.
 
-## Search and Filters — current debug 0.3.0 (code 13)
+## Current source 0.4.8 (code 26)
+
+Map distance starts at **5 km**, including before the first camera bounds arrive. Selecting another range or Map area remains supported; an explicit unrestricted choice persists through pan/zoom. Explore wider area still removes the radius. The default is independent of temporary viewport availability. Existing map-load, attribution and glass capture crash fixes remain unchanged.
+
+This publication checkpoints the reviewed milestone 6 Mapbox/search/glass/location refinements plus the default-distance patch. Milestone 7 (Saves and Visits) has not been started. The signed release uses the same locally ignored test keystore, so Firebase signing fingerprints stay unchanged. Credentials, local configuration and generated APKs are not in Git. The founder requested push first, then release build/install without opening the app. Pre-publication checks: all 102 release unit tests pass, including the new default/explicit-unrestricted regression; static source/resources/contracts/glass integrity checks pass. APK assembly follows publication.
+
+## Previous internal release 0.4.7 (code 25)
+
+Maps opens/recenters at city scale instead of street scale. “Any distance” meant no radius cap within the visible bbox; it did not include places outside that view. The default control is now **Map area**, with visible-scope context. Empty list sheets wrap their contents and offer **Explore wider area** / **Change filters**; loading and network errors remain distinct and compact, while populated lists retain their stable height. Widening clears the radius and waits for the camera's center/zoom to settle before querying. No API or backend change.
+
+The existing internal-test release certificate is reused. Android publication was authorized for the current milestone 6 checkpoint on 19 October 2026. Device visual/recovery checks have not been run because installation must not open the app. All 101 release unit tests pass; lint has zero errors and 46 warnings. Signature, non-debuggable metadata and 16 KB ZIP checks pass. APK: `app/build/outputs/apk/release/app-release.apk`, 111,416,492 bytes, SHA-256 `26ec0eab558adff9064e52afc5ba4df664b7b74fc361dc8170fef7585f7d6792`.
+
+## Previous internal release 0.4.6 (code 24)
+
+The supplied Convx video revealed the remaining rendering difference: its pressed lens escapes the capsule and refracts tinted icons. Oddward's selection was still clipped by the background's DrawBackdropNode. Background, visible icons, hidden tinted sampling layer and selection are now siblings under an unclipped parent. The outer bar stays fixed; the inner lens expands freely, uses Convx's sampled optical effects and returns to its flat resting tint. Immediate finger tracking, four destinations, separate Add and valid release/cancel behavior remain.
+
+The device regression now checks rendered overflow pixels, since layout bounds missed the clipping. It compiles; actual device execution/visual matching remains unverified under the instruction to install without opening. The existing temporary test signing key is reused. No Android commit/push; backend unchanged. Final release: all 98 unit tests pass; lint has zero errors and 46 warnings; signature/16 KB ZIP checks pass. Installed 0.4.6 on I2012 without opening it, preserving app data.
+
+## Previous internal release 0.4.5 (code 23)
+
+Pressing/dragging the selected dock pill now leaves the outer four-tab navbar and separate Add button fixed in size. Only the inner selection keeps its press expansion, glass refraction and velocity stretch. Scroll-driven collapsing/expanding is unchanged. The existing held/cancelled drag regression now asserts outer/Add bounds remain fixed, including movement across tabs.
+
+The signed release uses the same ignored internal-test keystore and Firebase certificate as 0.4.4. Release unit tests: 98 passing; lint: zero errors, 46 warnings. Updated instrumentation tests compile; they have not been run on the phone. No Android commit/push or backend change.
+
+## Previous internal release 0.4.4 (code 22)
+
+The map list drawer uses one stable expanded height, the selected dock puck follows Convx's press/velocity/refraction treatment, and transient Mapbox tile errors no longer leave a false basemap-failed banner after resume. Genuine startup failures retain Retry. The actual release variant is non-debuggable, R8 optimized and resource-shrunk, signed with the reusable ignored internal-test key. [Build/signing setup](SETUP.md#internal-release-apk-for-device-testing).
+
+APK: `app/build/outputs/apk/release/app-release.apk`, **111,414,356 bytes**, SHA-256 `136b580bbff71a51ee35b45a6b5daf888bcd185540ef37c1953bb87c77c24004`. All 98 tests pass in debug/internal-release/ordinary-release configurations; release lint has zero errors and 46 warnings. Instrumentation regressions compile; signature, 16 KB ZIP/native ELF and all 30 glass source checks pass. The signed release installed successfully on the reconnected I2012 without being opened, as requested. These new motion/drawer/resume fixes and the optimized release runtime have not been verified on hardware. Android remains uncommitted; backend unchanged.
+
+The temporary release signing certificate differs from debug. Add its fingerprints to Firebase before Google sign-in; Android cannot install it over debug without uninstalling the old app (which clears local data). Keep the ignored keystore stable; do not use it for Play publication.
+
+## Maps — previous debug 0.4.3 (code 21)
+
+Native Mapbox Maps/Compose 11.33.0 (NDK 27) adds a clean street map, satellite toggle, worldwide pan/zoom, numbered clusters, selected-place previews and the matching accessible list. Search this area avoids continuous pan requests; cluster/recenter searches run after camera arrival. Both views share applied filters and optional 2/5/10/25/50 km radius around the map center. Only Home shows the brand/search header; the map is full bleed. Compact neutral-washed glass controls remain legible over satellite imagery, the distance pill expands into direct range choices, and map actions/Search this area sit above the dock. List scrolling collapses the split dock. Mapbox wordmark and attribution/telemetry-choice control remain visible. Missing/invalid map configuration, map-load timeout/error, empty area, API/network/partial failure, rate cooldown and expired pagination have recovery.
+
+A native map warms after Home's first frame, stays mounted across tabs/search/filters and pauses hidden rendering/gestures/catalogue reads. Map/feed captures are siblings; movable dock content preserves its selection spring. Distance uses the founder's reference-video popover; list view is a styled native bottom drawer. Search this area is device-centered. Pinch zoom automatically refreshes clusters after a 180 ms idle debounce; pans retain explicit area search. Text credits replace the info glyph while preserving the SDK's attribution/privacy dialog.
+
+Location checks the fused cache first and races fresh fused/framework/GPS providers as permissions allow. Recent in-memory fixes center immediately while refreshing, with an eight-second bound and cancellation on backgrounding. Setup requests approximate access; the recenter action may offer optional precise foreground access once. Approximate access remains supported; there is no background tracking. The catalogue receives outward-rounded viewport bounds rather than an exact device center. GPS latency/frame timing remains unmeasured; the founder subsequently connected the I2012 for the 0.4.3 crash fix. [Android permission behavior](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime), [fused-provider reference](https://developers.google.com/android/reference/com/google/android/gms/location/FusedLocationProviderClient).
+
+`MAPBOX_ACCESS_TOKEN=pk.…` goes in ignored `auth.properties` beside the existing API/client settings. Secret `sk.` tokens are rejected at build configuration. The supplied token successfully loaded the Mapbox street style. No backend Mapbox key or paid Search/Navigation SDK is used. Foreground location is optional and ephemeral; the API receives explored map areas, Mapbox loads tiles, and no location history is written. Optional SDK events default off through the public telemetry module; provider usage/billing requests remain. Read the [new-laptop setup](SETUP.md) and workspace [Maps delivery record](../docs/24-milestone-6-maps.md).
+
+The six mapped Guwahati landmarks have clearly labelled approximate public points with source links, not surveyed entrances. Unmapped places remain readable elsewhere in the catalogue. Backend migration 0007 and deployment `49dff471-5eb2-4dc8-a964-0ec0b48fb899` are live after backend commit `9ee5814` was pushed. All 47 backend tests and live map/list/radius/date-line/validation/privilege checks pass.
+
+Final checks: **96 Android unit tests pass**, debug/instrumentation APKs assemble, lint has **zero errors and 46 warnings**, and source/assets/14 fixtures/all 28 glass hashes/Convx comparisons pass. APK signature, ZIP alignment and all ten 64-bit native libraries' 16 KB ELF alignment pass. Signing fingerprints are unchanged.
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`, **128,451,541 bytes**, SHA-256 `c0d407abbb0fefc6ccaebaccdddc1a12b080886ebcde00cd879eb16fc8860017`. This is a universal debug APK with multiple ABIs; no release bundle/signing was produced. **Three map journeys pass on the connected I2012**, covering hidden-map preload/credits, distance animation/selection and drawer/filter/story access. Manual Home/Map/distance/drawer navigation and three consecutive cold launches also remained alive with no process crash entries. Broader GPU/frame timing, permission transitions, TalkBack/RTL/200% text and lifecycle coverage remain open. Android changes remain **uncommitted and unpushed**. Imported renderer/Convx files and the signing certificate remain unchanged. Saves/visits is next (milestone 7); release policy/disclosure/licensing gates remain open.
+
+## Maps - startup crash correction (0.4.3)
+
+The phone confirmed a NullPointerException in Mapbox's native attribution getter during map preload. Compose does not install that native plugin. Custom text credits now use the SDK's public Compose AttributionControl/AttributionState and its supplied attribution/consent dialogs; native attribution lookup/registration is removed. A source compatibility guard, SDK-contract unit test and on-device preload/credits regression cover this integration. Sign-in data and signing identity are preserved. See the [crash record](../docs/24-milestone-6-maps.md#debug-043---startup-crash-correction-19-october-2026).
+
+## Header search — previous debug 0.3.4 (code 17)
+
+The city label is replaced by a compact 36 dp glass circle with an 18 dp search glyph and a 48 dp touch area at the top right. Home has no separate search/filter row; filters remain on the search page. Following Convx FoldingTabBar/FoldGeometry, one persistent glass surface animates its actual width leftward with a fixed right edge and the same 0.86-damped medium-low spring. It no longer scales/crossfades separate headers through shared bounds. Back and brand fade with that same progress; keyboard autofocus waits for expansion to finish and cancels when the user dismisses it. Font-scaled header height and safe-area gutters remain consistent. Search cancellation preserves its source tab/collection, and Back from a result collection restores search.
+
+The 0.3.2 startup crash was a capture cycle: the feed's backdrop recorded a header sampling that same backdrop, overflowing the native render-thread stack. The header now lives outside the feed capture with its own sibling capture/controls. The intermediate 0.3.3 fix was installed over existing user data and cold-started successfully on the I2012 phone. Four of six focused device journeys passed, including hardware-rendered Home/You and search/story return. Two test failures (offscreen lazy-item lookup and pixel rounding) were corrected, but not rerun before the phone disconnected.
+
+Current APK: `app/build/outputs/apk/debug/app-debug.apk`, **19,700,646 bytes**; SHA-256 `2a659ef681bb868c4ac1f7cf42db36ecb6247bbd3909cde032e3abed3ad55135`. All **78 unit tests**, debug/instrumentation assembly, static checks and signing verification pass. Lint: zero errors, 45 warnings. Seven focused device journeys compile, including intermediate-width/reversal, single-surface continuity, 200% text, header alignment and collection/search Back. **0.3.4 was not installed or run: the phone disconnected and no emulator is installed.** Rendered smoothness, keyboard timing and these updated UI assertions remain hardware checks.
+
+Android remains **local, uncommitted and unpushed**. Backend/deployment and all imported glass renderer files are unchanged.
+
+## Compact UI and expanding search — previous debug 0.3.1 (code 14)
+
+Founder-requested local follow-up: smaller editorial headings (welcome 36 sp, main pages 28–32 sp, Home 30 sp), 14 sp body/actions, compact 12 sp filter labels, tighter cards, metadata badges and section spacing. Welcome/introduction, email/Google account screens, public-name/verification/recovery, permission/interests, Home, stories and Search/Filters use the corrected scale. Typography still follows the Android font setting; visible 32 dp chips retain 48 dp hit areas.
+
+The former wrapping Home search field is now a compact one-word Search glass pill. Its bounds grow into the focused search field and return on Cancel/Back using Convx FoldingTabBar's 0.86-damped medium-low spring and content fades. The dedicated search page, keyboard/IME handling, filter recovery, query/history ownership and story-return context remain connected. Autofocus is cancelled when an action dismisses the keyboard. Existing dock geometry and all 28 imported rendering files remain unchanged; no backend update is needed.
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`, **19,404,126 bytes**; SHA-256 `563cfa62818307e8f57ee3754445c48c6148ba7ec94454a6f2c39b21c80a92f4`. Version 0.3.1/code 14, unchanged debug certificate. All **78 unit tests**, debug/instrumentation assembly, static assets/fixtures/glass integrity and signing checks pass; lint has zero errors and 49 warnings (additional Compose modifier-style warnings). New expansion/cancel/large-text device journeys compile but were not run: no device/emulator is connected. Actual GPU motion, focus/IME behavior and 200% text still need hardware checks.
+
+**Android edits are intentionally uncommitted and unpushed.** The founder requires an explicit request before any Android commit or push; see [repository instructions](AGENTS.md). Backend `926d50f` and its deployed API are unchanged.
+
+## Search and Filters — previous debug 0.3.0 (code 13)
 
 Phase 3 milestone 5 adds the approved Home search entry, focused search and full-screen Filters. Search covers the published catalogue worldwide rather than restricting users to their current city. The current seed remains six Guwahati places and one collection. All/Places/Collections, title highlights, honest Illustration fallback captions, local recent queries/clear history, independent recovery and signed pagination are connected. Query/filter/type state restores after recreation; story Back preserves search/scroll context. Cancelled or stale work cannot replace another query/account, and interrupted searches resume when reopened.
 

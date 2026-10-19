@@ -51,9 +51,9 @@ fun Photo(@DrawableRes image: Int, modifier: Modifier = Modifier, description: S
 @Composable
 fun Brand(modifier: Modifier = Modifier, light: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Image(painterResource(DesignR.drawable.oddward_mark), null, Modifier.size(30.dp))
+        Image(painterResource(DesignR.drawable.oddward_mark), null, Modifier.size(26.dp))
         Text(stringResource(R.string.app_name), fontFamily = Editorial, fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp, color = if (light) Color.White else C.Ink)
+            fontSize = 18.sp, color = if (light) Color.White else C.Ink)
     }
 }
 
@@ -70,23 +70,23 @@ fun SolidButton(
     enabled: Boolean = true,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 54.dp)
+        modifier.fillMaxWidth().heightIn(min = 48.dp)
             .clip(RoundedCornerShape(50))
             .background(background)
             .then(if (outline) Modifier.border(1.dp, C.Line, RoundedCornerShape(50)) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         leading?.let { it(); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = color, fontFamily = Interface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = color, fontFamily = Interface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         trailing?.let { Spacer(Modifier.width(8.dp)); it() }
     }
 }
 
 @Composable
-fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = C.Moss, enabled: Boolean = true, fontSize: TextUnit = 14.sp) {
+fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = C.Moss, enabled: Boolean = true, fontSize: TextUnit = 13.sp) {
     Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center) {
@@ -106,7 +106,7 @@ fun GlassBack(onClick: () -> Unit, modifier: Modifier = Modifier, dark: Boolean 
 @Composable
 fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = C.Moss) {
     Text(text.uppercase(), modifier, fontFamily = Interface, fontSize = 11.sp,
-        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = color)
+        fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = color)
 }
 
 @Composable
@@ -132,12 +132,12 @@ fun AccountField(
         Text(label, fontFamily = Interface, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.Ink)
         BasicTextField(
             value, onChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .clip(shape).background(C.Paper)
                 .border(if (focused) 1.5.dp else 1.dp,
                     if (isError) Color(0xFF9A3324) else if (focused) C.Moss else C.Line, shape)
                 .semantics { contentDescription = label },
-            textStyle = TextStyle(fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 15.5.sp, color = C.Ink),
+            textStyle = TextStyle(fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = C.Ink),
             singleLine = true,
             enabled = enabled,
             interactionSource = interaction,
@@ -151,8 +151,8 @@ fun AccountField(
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             decorationBox = { field ->
                 Row(Modifier.padding(start = 16.dp, end = if (password || trailing != null) 2.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).padding(vertical = 15.dp)) {
-                        if (value.isEmpty()) Text(placeholder, fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = C.Muted)
+                    Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                        if (value.isEmpty()) Text(placeholder, fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = C.Muted)
                         field()
                     }
                     if (password) {

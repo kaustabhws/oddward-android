@@ -61,7 +61,9 @@ class DiscoveryViewModelTest {
         model.filterInterest("histories"); runCurrent()
         assertEquals(setOf("histories"), requested)
         assertEquals(listOf("histories"), model.state.preferences.interests)
+        model.select(MainTab.You)
         model.openCollection(EditorialCollection("collection", "River stories", "Six places", "guwahati", 6)); runCurrent()
+        assertEquals(MainTab.Home, model.state.tab)
         assertTrue(requested.isEmpty())
         model.closeCollection(); runCurrent(); assertEquals(setOf("histories"), requested)
     }

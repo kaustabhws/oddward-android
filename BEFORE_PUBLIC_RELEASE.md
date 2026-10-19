@@ -15,7 +15,7 @@ Do not publish Oddward, distribute a public beta, or enable production registrat
 
 ## Temporary behavior
 
-`STAGING_POLICY_BYPASS=true` is permitted by the server only when `APP_ENV=staging`. The API exposes `policies_required=false` with null policy fields. The Android debug build can then create a verified test account without the consent screen. Android release builds reject this mode. The server refuses this flag outside staging.
+`STAGING_POLICY_BYPASS=true` is permitted by the server only when `APP_ENV=staging`. The API exposes `policies_required=false` with null policy fields. The Android debug build can then create a verified test account without the consent screen. Ordinary Android release builds reject this mode. The founder-authorized internal release APK can explicitly opt in with `-Poddward.internalTesting=true`, restricted to the exact staging API origin; it is for private device testing only. This flag defaults to false and must not be used for public distribution. The server refuses this flag outside staging.
 
 No fake policy URLs or acceptance versions are created. The database receives no policy-acceptance rows for a testing bootstrap. Firebase verification, disabled/revoked-session checks, row ownership, request validation, idempotency and abuse limits remain active. When normal policies are configured and the flag is off, testing accounts are prompted for genuine consent.
 

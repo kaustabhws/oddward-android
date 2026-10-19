@@ -12,7 +12,7 @@ val InterestIds = listOf("architecture", "histories", "museums", "nature", "art"
     val story: String = "", val access_note: String = "", val fee_note: String = "", val opening_note: String = "",
     val source_url: String = "", val source_title: String = "", val source_checked_at: String = "", val updated_at: String = "",
     val duration_minutes: Int? = null, val fee_category: String? = null, val appointment_free: Boolean? = null,
-    val step_free: Boolean? = null, val seating: Boolean? = null, val facts_checked_at: String? = null)
+    val step_free: Boolean? = null, val seating: Boolean? = null, val facts_checked_at: String? = null, val location: PublicLocation? = null)
 @Serializable data class EditorialCollection(val id: String, val title: String, val summary: String,
     val locality_slug: String, val place_count: Int)
 @Serializable data class PlacePage(val items: List<Place>, val next_cursor: String?)

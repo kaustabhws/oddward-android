@@ -15,7 +15,7 @@ git clone https://github.com/kaustabhws/oddward-android.git
 cd oddward-android
 ```
 
-1. Copy `auth.properties.example` to `auth.properties` in the repository root. Set `API_BASE_URL` to your HTTPS Worker base URL, ending in `/`. The existing testing endpoint is `https://oddward-api-staging.nulldevstudio.workers.dev/`. Set `GOOGLE_WEB_CLIENT_ID` to the matching Firebase project's **Web OAuth client ID**.
+1. Copy `auth.properties.example` to `auth.properties` in the repository root. Set `API_BASE_URL` to your HTTPS Worker base URL, ending in `/`. The existing testing endpoint is `https://oddward-api-staging.nulldevstudio.workers.dev/`. Set `GOOGLE_WEB_CLIENT_ID` to the matching Firebase project's **Web OAuth client ID**. For maps, set `MAPBOX_ACCESS_TOKEN` to a public `pk.` token from your Mapbox account; never use an `sk.` secret token.
 2. Register the Android package `com.oddward.app` in the same Firebase project. Download its Android configuration as `app/google-services.json`. A web client alone does not provide this file. Enable Google and Email/Password providers and complete the Firebase settings described in [README.md](README.md#account-configuration).
 3. Run `./gradlew :app:signingReport` (Windows: `.\gradlew.bat :app:signingReport`). Register this laptop's debug SHA-1 and SHA-256 in Firebase, then download an updated `google-services.json` if needed.
 
@@ -39,7 +39,7 @@ macOS/Linux:
 python3 tools/check_foundation.py
 ```
 
-Milestone 4 uses the existing API URL and Firebase configuration; no additional environment variables or Maps key are needed. Location is optional and approximate, matched locally against the supported Guwahati region. Configure the matching backend with migrations through 0005 and a published catalogue if using your own environment.
+Milestone 6 adds the public Mapbox token above. The Mapbox Maven repository and pinned NDK-27 SDK/Compose libraries are configured; no secret download token is needed for these artifacts. Missing token leaves a recoverable map/list state. Location is optional; map viewports go to the API and map tiles load from Mapbox. Configure your backend through migration 0007 with reviewed public map positions. No database/Mapbox secret belongs in Android.
 
 The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Device tests compile with the command above; running them requires a connected authorized device or emulator and `:app:connectedDebugAndroidTest`.
 
@@ -48,3 +48,23 @@ Builds and fake-based unit tests also work without `auth.properties` or `google-
 ## Before public distribution
 
 Read [BEFORE_PUBLIC_RELEASE.md](BEFORE_PUBLIC_RELEASE.md): publish the three real policy pages and disable the staging bypass before any public beta/release. See [glass attribution and license obligations](core/designsystem/GLASS.md#license-notices). This repository does not contain production signing credentials.
+
+
+## Internal release APK for device testing
+
+This uses the real `release` variant: non-debuggable, R8 optimized and resource-shrunk, with the unchanged `com.oddward.app` application ID. It is an internal staging test artifact, not a public-production release.
+
+The local `signing.properties` contains `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. The current reusable test certificate is in `internal-test.keystore`. Both files are ignored; keep a secure backup outside Git to preserve Firebase fingerprints across laptops/builds. Never regenerate the key just to rebuild, and never use this temporary key for Play publication.
+
+With Firebase, the public Mapbox token and the staging API configured as above, run:
+
+```powershell
+.\gradlew.bat :app:assembleRelease '-Poddward.internalTesting=true'
+```
+
+Output: `app/build/outputs/apk/release/app-release.apk`. Register this certificate's SHA-1 and SHA-256 under the existing Firebase **Android** app. It has a different certificate from debug, so Android cannot install it over the debug app; uninstalling debug erases its local app data. Account records remain on the server. Do not uninstall automatically.
+
+The `oddward.internalTesting` flag defaults to false. Opting in is restricted at build time to the exact Oddward staging API origin. It permits only the server-declared staging policy test mode; it does not bypass Firebase identity, server validation, ownership or abuse controls. Ordinary releases continue to reject the staging policy bypass. Public release still requires the policy checklist and a real production signing key.
+
+
+Map distance now starts at 5 km. Map area explicitly removes the radius while retaining visible-viewport bounds. This preference is in the in-memory map session and resets to its default for a new session/account.

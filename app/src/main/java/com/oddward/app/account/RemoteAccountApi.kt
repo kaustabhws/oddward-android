@@ -70,7 +70,7 @@ class RemoteAccountApi internal constructor(private val service: AccountService,
     override suspend fun config(): AccountConfig {
         val result = try { read<AccountConfig>(service.config()) } catch (_: IOException) { throw AccountException(AccountFailure.Network) }
         if (!result.policies_required) {
-            if (!BuildConfig.DEBUG || listOf(result.terms_url, result.community_url, result.privacy_url,
+            if (!(BuildConfig.DEBUG || BuildConfig.INTERNAL_TESTING) || listOf(result.terms_url, result.community_url, result.privacy_url,
                     result.terms_version, result.community_version).any { it != null })
                 throw AccountException(AccountFailure.PoliciesNotConfigured)
             return result

@@ -9,6 +9,10 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 
 [libraries]
+play-location = { module = "com.google.android.gms:play-services-location", version = "21.3.0" }
+mapbox-compose = { module = "com.mapbox.extension:maps-compose-ndk27", version = "11.33.0" }
+mapbox-maps = { module = "com.mapbox.maps:android-ndk27", version = "11.33.0" }
+mapbox-telemetry = { module = "com.mapbox.module:maps-telemetry-ndk27", version = "11.33.0" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version = "3.3.0" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-okhttp", version = "3.3.0" }
 compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }

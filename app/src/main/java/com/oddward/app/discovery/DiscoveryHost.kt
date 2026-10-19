@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -31,7 +32,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -45,7 +48,8 @@ import com.oddward.core.designsystem.glass.GlassScene
 
 @Composable fun DiscoveryHost(account: AccountViewModel, model: DiscoveryViewModel, onSignIn: () -> Unit,
     onSignOut: () -> Unit, onIntroComplete: () -> Unit,
-    search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current))) {
+    search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current)),
+    maps: MapViewModel = viewModel(factory = MapViewModel.factory)) {
     val context = LocalContext.current
     val a = account.state; val signedIn = a.stage == AccountStage.Ready
     val s = model.state
@@ -54,9 +58,11 @@ import com.oddward.core.designsystem.glass.GlassScene
     val homeList = rememberLazyListState()
     val searchList = rememberLazyListState()
     var searchFocus by rememberSaveable { mutableStateOf(false) }
+    var searchCollection by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(search.state.query, search.state.filters, search.state.kind) { searchList.scrollToItem(0) }
     val owner = if (signedIn) a.identity?.uid else null
-    LaunchedEffect(owner) { search.bind(owner) }
+    DisposableEffect(maps) { onDispose { maps.clear() } }
+    LaunchedEffect(owner) { search.bind(owner); maps.bind(owner, s.localities.find { it.slug == s.locality }) }
     LaunchedEffect(s.locality, s.feedInterest, s.collection?.id) { homeList.scrollToItem(0); scroll.expand() }
     var adding by remember { mutableStateOf(false) }
     val gateway = remember(context) { AndroidLocationGateway(context) }
@@ -87,6 +93,24 @@ import com.oddward.core.designsystem.glass.GlassScene
         refreshAccess()
         if (model.state.locationGranted) model.locate(gateway)
         else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    val mapPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refreshAccess()
+        maps.clearLocation()
+        if (model.state.locationGranted && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) maps.locate(gateway)
+    }
+    val mapPermissions = remember(context) { context.getSharedPreferences("map_permissions", android.content.Context.MODE_PRIVATE) }
+    val locateOnMap = {
+        refreshAccess()
+        val precise = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        when {
+            !model.state.locationEnabled -> model.chooseLocation()
+            !model.state.locationGranted || (!precise && !mapPermissions.getBoolean("precise_requested", false)) -> {
+                mapPermissions.edit { putBoolean("precise_requested", true) }
+                mapPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+            }
+            else -> maps.locate(gateway)
+        }
     }
     LaunchedEffect(if (signedIn) a.identity?.uid else null, if (signedIn) a.account?.preferences else null) {
         val (granted, enabled) = readAccess()
@@ -134,57 +158,74 @@ import com.oddward.core.designsystem.glass.GlassScene
         PlaceDetailScreen(s, model)
         return
     }
-    if (search.state.active && search.state.owner == (owner ?: "guest") && s.collection == null) {
-        AnimatedContent(search.state.draft != null, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "search filters transition") { filters ->
-            if (filters) SearchFiltersScreen(search, s.localities)
-            else SearchScreen(search, searchList, searchFocus, { searchFocus = false }, model::showPlace, model::openCollection)
-        }
-        return
-    }
-    BackHandler(adding || s.collection != null || s.tab != MainTab.Home) {
+    val searching = search.state.active && search.state.owner == (owner ?: "guest") && !(searchCollection && s.collection != null)
+    val mapActive = !searching && !adding && s.tab == MainTab.Map && maps.state.draft == null
+    var mapWarm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { withFrameNanos { }; kotlinx.coroutines.delay(250); mapWarm = true }
+    BackHandler(!searching && maps.state.draft == null && (adding || s.collection != null || s.tab != MainTab.Home)) {
         when { adding -> adding = false; s.tab != MainTab.Home -> model.select(MainTab.Home); else -> model.closeCollection() }
     }
-    GlassScene(Modifier.fillMaxSize(), background = {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            DiscoveryHeader(s.localities.find { it.slug == (s.collection?.locality_slug ?: s.locality) }?.name ?: "Guwahati", !signedIn || a.sessionConfirmed, model::chooseLocation)
-            AnimatedContent(if (adding) null else s.tab, modifier = Modifier.weight(1f), transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "destination transition") { tab ->
-                when (tab) {
-                    MainTab.Home -> HomeContent(s, model, homeList, scroll,
-                        { searchFocus = true; search.open() }, { searchFocus = false; search.open(filters = true) })
-                    MainTab.You -> Column(Modifier.fillMaxSize().background(C.Porcelain).nestedScroll(scroll)
-                        .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 16.dp, bottom = 130.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                        Eyebrow(a.account?.display_name ?: stringResource(R.string.nav_you))
-                        Heading(stringResource(R.string.you_title))
-                        Copy(stringResource(if (signedIn) R.string.you_account_body else R.string.you_guest_body))
-                        if (signedIn && !a.sessionConfirmed) {
-                            Copy(stringResource(if (a.busy) R.string.session_rechecking else R.string.session_cached_body))
-                            if (!a.busy) TextAction(stringResource(R.string.retry), account::refresh)
-                        }
-                        val editable = !a.busy && (!signedIn || a.sessionConfirmed)
-                        SolidButton(stringResource(R.string.you_interests), model::editInterests, enabled = editable)
-                        SolidButton(stringResource(R.string.you_location), model::chooseLocation, background = C.Paper, color = C.Ink, enabled = editable)
-                        if (signedIn) {
-                            SolidButton(stringResource(R.string.you_edit_name), account::editProfile, background = C.Paper, color = C.Ink, enabled = editable)
-                            TextAction(stringResource(R.string.you_signout), onSignOut)
-                        } else SolidButton(stringResource(R.string.you_signin), onSignIn)
+    val dockTab by rememberUpdatedState(s.tab)
+    val chooseTab by rememberUpdatedState<(MainTab) -> Unit>({ tab -> adding = false; scroll.expand(); model.select(tab) })
+    val addPlace by rememberUpdatedState<() -> Unit>({ adding = true; scroll.expand() })
+    // Keep the selected puck's spring alive when the dock moves between map and feed backdrops.
+    val movingDock = remember { movableContentOf { DiscoveryDock(dockTab, scroll.compact, chooseTab, addPlace) } }
+    val dock: @Composable BoxScope.() -> Unit = {
+        Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 4.dp)) { movingDock() }
+    }
+    Box(Modifier.fillMaxSize()) {
+        // Map and feed capture are siblings; never record the map's refracting controls a second time.
+        if (mapWarm || mapActive) MapScreen(maps, s.locationGranted && s.locationEnabled, locateOnMap, model::showPlace,
+            Modifier.nestedScroll(scroll), active = mapActive, dock = dock)
+        GlassScene(Modifier.fillMaxSize().graphicsLayer { alpha = if (mapActive) 0f else 1f }, background = {
+            AnimatedContent(searching, modifier = Modifier.fillMaxSize(), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "search content") { expanded ->
+                if (expanded) {
+                    AnimatedContent(search.state.draft != null, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "search filters transition") { filters ->
+                        if (filters) SearchFiltersScreen(search, s.localities)
+                        else SearchScreen(search, searchList, searchFocus, { searchFocus = false }, model::showPlace,
+                            { searchCollection = true; adding = false; model.openCollection(it) }, showHeader = false)
                     }
-                    else -> BoundaryContent(tab) { adding = false; model.select(MainTab.Home) }
+                } else AnimatedContent(if (adding) null else s.tab, modifier = Modifier.fillMaxSize(), transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "destination transition") { tab ->
+                    if (tab != MainTab.Map) Column(Modifier.fillMaxSize().background(C.Porcelain)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                        if (tab == MainTab.Home) Spacer(Modifier.height(discoveryHeaderHeight()))
+                        when (tab) {
+                            MainTab.Home -> HomeContent(s, model, homeList, scroll)
+                            MainTab.You -> Column(Modifier.fillMaxSize().background(C.Porcelain).nestedScroll(scroll)
+                                .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 16.dp, bottom = 130.dp),
+                                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Eyebrow(a.account?.display_name ?: stringResource(R.string.nav_you))
+                                Heading(stringResource(R.string.you_title))
+                                Copy(stringResource(if (signedIn) R.string.you_account_body else R.string.you_guest_body))
+                                if (signedIn && !a.sessionConfirmed) {
+                                    Copy(stringResource(if (a.busy) R.string.session_rechecking else R.string.session_cached_body))
+                                    if (!a.busy) TextAction(stringResource(R.string.retry), account::refresh)
+                                }
+                                val editable = !a.busy && (!signedIn || a.sessionConfirmed)
+                                SolidButton(stringResource(R.string.you_interests), model::editInterests, enabled = editable)
+                                SolidButton(stringResource(R.string.you_location), model::chooseLocation, background = C.Paper, color = C.Ink, enabled = editable)
+                                if (signedIn) {
+                                    SolidButton(stringResource(R.string.you_edit_name), account::editProfile, background = C.Paper, color = C.Ink, enabled = editable)
+                                    TextAction(stringResource(R.string.you_signout), onSignOut)
+                                } else SolidButton(stringResource(R.string.you_signin), onSignIn)
+                            }
+                            else -> BoundaryContent(tab) { adding = false; model.select(MainTab.Home) }
+                        }
+                    }
                 }
             }
+        }, controls = {
+            if (!mapActive && !searching && maps.state.draft == null) dock()
+        })
+        if ((searching || (!adding && s.tab == MainTab.Home)) && !(searching && search.state.draft != null) && maps.state.draft == null)
+            DiscoverySearchHeader(search, searching, searchFocus, { searchFocus = false },
+                { searchCollection = false; searchFocus = true; search.open() },
+                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))
+        maps.state.draft?.let { draft ->
+            CatalogueFilters(draft, s.localities, maps::draft, maps::dismissFilters, maps::resetDraft, maps::applyFilters)
         }
-    }, controls = {
-        DiscoveryDock(s.tab, scroll.compact, { tab -> adding = false; scroll.expand(); model.select(tab) },
-            { adding = true; scroll.expand() }, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 4.dp))
-    })
-}
-
-@Composable private fun DiscoveryHeader(city: String, locationEnabled: Boolean, onLocation: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("discovery-header").padding(horizontal = 22.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Brand(Modifier.testTag("discovery-brand"))
-        Spacer(Modifier.weight(1f))
-        TextAction(city, onLocation, Modifier.testTag("discovery-city"), enabled = locationEnabled)
     }
 }
+
+@Composable internal fun discoveryHeaderHeight() = with(LocalDensity.current) { 24.sp.toDp() + 24.dp }.coerceAtLeast(60.dp)

@@ -66,10 +66,10 @@ fun AccountJourneyScreen(model: AccountViewModel, onBack: () -> Unit, onSignOut:
     GlassScene(Modifier.fillMaxSize(), background = {
         Column(Modifier.fillMaxSize().background(C.Porcelain).safeDrawingPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(112.dp))
+            Spacer(Modifier.height(100.dp))
             Eyebrow(stringResource(R.string.your_account))
             Text(stringResource(title), Modifier.padding(top = 8.dp).semantics { heading() },
-                fontFamily = Editorial, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium, color = C.Ink)
+                fontFamily = Editorial, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, color = C.Ink)
             Spacer(Modifier.height(16.dp))
             val body = when (state.stage) {
                 AccountStage.VerifyEmail -> stringResource(R.string.verify_body, state.identity?.email.orEmpty())
@@ -80,8 +80,8 @@ fun AccountJourneyScreen(model: AccountViewModel, onBack: () -> Unit, onSignOut:
                     R.string.account_setup_unavailable_body else R.string.connection_body)
                 else -> stringResource(R.string.checking_body)
             }
-            Text(body, fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 23.sp, color = C.Muted)
-            Spacer(Modifier.height(28.dp))
+            Text(body, fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 21.sp, color = C.Muted)
+            Spacer(Modifier.height(22.dp))
             when (state.stage) {
                 AccountStage.VerifyEmail -> {
                     SolidButton(stringResource(R.string.verified_button), model::checkVerification, enabled = !state.busy)

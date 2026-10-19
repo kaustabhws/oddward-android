@@ -65,17 +65,17 @@ fun WelcomeScreen(onStart: () -> Unit, onSignIn: () -> Unit, onGuest: () -> Unit
                 Eyebrow(stringResource(R.string.brand_tagline), color = C.Citron)
                 Spacer(Modifier.height(12.dp))
                 EditorialTitle(stringResource(R.string.welcome_title), stringResource(R.string.welcome_emphasis),
-                    color = Color.White, accentColor = Color.White, size = 46)
+                    color = Color.White, accentColor = Color.White, size = 36)
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.welcome_body), color = Color.White.copy(alpha = 0.85f),
-                    fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.widthIn(max = 330.dp))
-                Spacer(Modifier.height(28.dp))
+                    fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.widthIn(max = 330.dp))
+                Spacer(Modifier.height(22.dp))
                 SolidButton(stringResource(R.string.get_started), onStart, background = Color.White, color = C.Ink,
                     trailing = { Glyph(GlyphKind.Arrow, color = C.Ink, modifier = Modifier.size(18.dp)) })
                 Spacer(Modifier.height(12.dp))
-                GlassSurface(Modifier.fillMaxWidth().heightIn(min = 54.dp), dark = true, onClick = onSignIn) {
-                    Text(stringResource(R.string.sign_in), Modifier.padding(15.dp), fontFamily = Interface,
-                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                GlassSurface(Modifier.fillMaxWidth().heightIn(min = 48.dp), dark = true, onClick = onSignIn) {
+                    Text(stringResource(R.string.sign_in), Modifier.padding(12.dp), fontFamily = Interface,
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
                 Spacer(Modifier.height(6.dp))
                 TextAction(stringResource(R.string.browse_guest), onGuest, Modifier.align(Alignment.CenterHorizontally),
@@ -89,7 +89,7 @@ fun WelcomeScreen(onStart: () -> Unit, onSignIn: () -> Unit, onGuest: () -> Unit
 fun OnboardingScreen(page: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(C.Porcelain).safeDrawingPadding()) {
         val fontScale = LocalDensity.current.fontScale
-        val artHeight = (maxHeight - 355.dp).coerceIn(300.dp, 420.dp) +
+        val artHeight = (maxHeight - 320.dp).coerceIn(270.dp, 370.dp) +
             180.dp * (fontScale - 1f).coerceAtLeast(0f)
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().align(Alignment.TopCenter)
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp)) {
@@ -116,8 +116,8 @@ fun OnboardingScreen(page: Int, onNext: () -> Unit, onSkip: () -> Unit) {
             )
             Spacer(Modifier.height(14.dp))
             Text(stringResource(if (page == 0) R.string.discover_body else R.string.stories_body),
-                fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp, color = C.Muted)
-            Spacer(Modifier.height(28.dp))
+                fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 21.sp, color = C.Muted)
+            Spacer(Modifier.height(22.dp))
             SolidButton(stringResource(if (page == 0) R.string.next else R.string.continue_account), onNext,
                 background = if (page == 0) C.Ink else C.Moss,
                 trailing = if (page == 0) ({ Glyph(GlyphKind.Arrow, color = C.Porcelain, modifier = Modifier.size(18.dp)) }) else null)
@@ -151,7 +151,7 @@ private fun DiscoverArtwork(modifier: Modifier) {
             Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
                 Eyebrow(stringResource(R.string.sample_category))
                 Text(stringResource(R.string.sample_stair), fontFamily = Editorial, fontWeight = FontWeight.Medium,
-                    fontSize = 21.sp, lineHeight = 24.sp, color = C.Ink, modifier = Modifier.padding(top = 4.dp))
+                    fontSize = 18.sp, lineHeight = 21.sp, color = C.Ink, modifier = Modifier.padding(top = 4.dp))
                 Text(stringResource(R.string.sample_stair_meta), fontFamily = Interface, color = C.Muted,
                     fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
             }
@@ -183,7 +183,7 @@ private fun StoriesArtwork(modifier: Modifier) {
                     fontFamily = Interface, fontSize = 11.sp, textAlign = TextAlign.End)
             }
             Text(stringResource(R.string.sample_story), fontFamily = Editorial, fontStyle = FontStyle.Italic,
-                fontSize = 20.sp, lineHeight = 28.sp, color = C.Ink, modifier = Modifier.padding(top = 12.dp))
+                fontSize = 18.sp, lineHeight = 28.sp, color = C.Ink, modifier = Modifier.padding(top = 12.dp))
             Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(C.Line))
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Photo(R.drawable.blue_door, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
@@ -223,7 +223,7 @@ private fun StoriesArtwork(modifier: Modifier) {
 
 @Composable
 fun EditorialTitle(text: String, emphasis: String, modifier: Modifier = Modifier,
-    color: Color = C.Ink, accentColor: Color = C.Moss, size: Int = 38) {
+    color: Color = C.Ink, accentColor: Color = C.Moss, size: Int = 32) {
     val styled = buildAnnotatedString {
         append(text)
         val start = text.indexOf(emphasis)
@@ -239,7 +239,7 @@ fun GuestEntryScreen(signedIn: Boolean = false, onBack: () -> Unit) {
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Brand()
         Spacer(Modifier.height(32.dp))
-        Text(stringResource(R.string.guest_title), fontFamily = Editorial, fontSize = 34.sp, lineHeight = 38.sp,
+        Text(stringResource(R.string.guest_title), fontFamily = Editorial, fontSize = 28.sp, lineHeight = 33.sp,
             color = C.Ink, textAlign = TextAlign.Center)
         Text(stringResource(R.string.guest_body), Modifier.padding(vertical = 18.dp), color = C.Muted,
             textAlign = TextAlign.Center, fontFamily = Interface)

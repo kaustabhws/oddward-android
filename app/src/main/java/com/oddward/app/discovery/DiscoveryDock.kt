@@ -7,7 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -18,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -43,6 +43,10 @@ import com.oddward.core.designsystem.Interface
 import com.oddward.core.designsystem.OddwardColors as C
 import com.oddward.core.designsystem.glass.GlassSurface
 import com.oddward.core.designsystem.glass.OddwardGlassMaterial
+import com.oddward.core.designsystem.glass.GlassSelection
+import com.oddward.core.designsystem.glass.GlassSelectionSource
+import com.oddward.core.designsystem.glass.backdrop.backdrops.rememberLayerBackdrop
+import com.oddward.core.designsystem.glass.backdrop.catalog.utils.DampedDragAnimation
 import kotlin.math.floor
 import kotlin.math.sign
 
@@ -71,9 +75,11 @@ internal fun dockTabAt(point: Offset, width: Float, height: Float, itemWidth: Fl
 }
 @Composable fun DiscoveryDock(tab: MainTab, compact: Boolean, onTab: (MainTab) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(if (compact) 0f else 1f, spring(dampingRatio = 0.85f, stiffness = 450f), label = "dock size")
-    var dragSelection by remember { mutableStateOf<Float?>(null) }
-    val settledSelection by animateFloatAsState(dragSelection ?: tab.ordinal.toFloat(), spring(dampingRatio = 1f, stiffness = 1000f), label = "glass selection")
-    val selection = dragSelection ?: settledSelection
+    val scope = rememberCoroutineScope()
+    val motion = remember(scope) { DampedDragAnimation(scope, tab.ordinal.toFloat(), 0f..3f, .001f, 1f, 78f / 56f,
+        onDragStarted = {}, onDragStopped = {}, onDrag = { _, _ -> }) }
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(tab) { if (!held && motion.targetValue != tab.ordinal.toFloat()) motion.animateToValue(tab.ordinal.toFloat()) }
     val currentTab by rememberUpdatedState(tab)
     val selectTab by rememberUpdatedState(onTab)
     val labels = listOf(R.string.nav_home, R.string.nav_map, R.string.nav_saved, R.string.nav_you)
@@ -88,54 +94,73 @@ internal fun dockTabAt(point: Offset, width: Float, height: Float, itemWidth: Fl
         val itemPx = with(density) { itemWidth.toPx() }
         val paddingPx = with(density) { 4.dp.toPx() }
         val heightPx = with(density) { height.toPx() }
+        val tabsBackdrop = rememberLayerBackdrop()
+        val pressed = motion.pressProgress > 0f
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassSurface(Modifier.width(itemWidth * 4 + 8.dp).height(height).testTag("main-nav-pill")
+            Box(Modifier.width(itemWidth * 4 + 8.dp).height(height).testTag("main-nav-pill")
                 .pointerInput(itemPx, heightPx, rtl) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val width = size.width.toFloat()
                         if (dockTabAt(down.position, width, heightPx, itemPx, paddingPx, rtl) != currentTab.ordinal) return@awaitEachGesture
-                        // Convx FloatingTabBarTabs / DampedDragAnimation: normalize travel by tab width; commit on release.
+                        // Oddward owns release hit-testing; Convx's helper owns press, velocity and settle springs.
                         val origin = currentTab.ordinal
+                        var target = origin
                         val startX = down.position.x
                         fun preview(x: Float) = (origin + (x - startX) / itemPx * if (rtl) -1f else 1f).coerceIn(0f, 3f)
-                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
-                            change.consume(); dragSelection = preview(change.position.x)
-                        } ?: return@awaitEachGesture
+                        held = true
+                        motion.press()
                         try {
                             while (true) {
-                                val change = awaitPointerEvent().changes.find { it.id == drag.id } ?: break
+                                val change = awaitPointerEvent().changes.find { it.id == down.id } ?: break
                                 if (change.isConsumed) break
                                 if (!change.pressed) {
-                                    dockTabAt(change.position, width, heightPx, itemPx, paddingPx, rtl)?.let { selectTab(MainTab.entries[it]) }
+                                    dockTabAt(change.position, width, heightPx, itemPx, paddingPx, rtl)?.let {
+                                        target = it; selectTab(MainTab.entries[it])
+                                    }
                                     change.consume(); break
                                 }
-                                dragSelection = preview(change.position.x); change.consume()
+                                if (change.position != change.previousPosition) {
+                                    motion.updateValue(preview(change.position.x)); change.consume()
+                                }
                             }
-                        } finally { dragSelection = null }
+                        } finally {
+                            held = false
+                            if (motion.targetValue != target.toFloat()) motion.animateToValue(target.toFloat()) else motion.release()
+                        }
                     }
                 }) {
-                Box(Modifier.matchParentSize().background(C.Porcelain.copy(alpha = OddwardGlassMaterial.DockWashAlpha)))
-                GlassSurface(Modifier.align(Alignment.CenterStart).offset { IntOffset((4.dp + itemWidth * selection).roundToPx(), 0) }
-                    .width(itemWidth).height(height - 8.dp)) {
-                    Box(Modifier.matchParentSize().background(C.Porcelain.copy(alpha = OddwardGlassMaterial.SelectionWashAlpha)))
+                // Background, sampled icons and selection are siblings: glass clips its own children.
+                GlassSurface(Modifier.matchParentSize()) {
+                    Box(Modifier.matchParentSize().background(C.Porcelain.copy(alpha = OddwardGlassMaterial.DockWashAlpha)))
                 }
-                Row(Modifier.padding(horizontal = 4.dp).selectableGroup()) {
-                    MainTab.entries.forEachIndexed { index, destination ->
-                        val label = stringResource(labels[index])
-                        Column(Modifier.width(itemWidth).height(height).testTag("nav-" + destination.name.lowercase())
-                            .semantics { contentDescription = label }
-                            .selectable(tab == destination, interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                role = Role.Tab, onClick = { onTab(destination) }),
-                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Glyph(icons[index], Modifier.size(23.dp), if (tab == destination) C.Moss else C.Ink)
-                            Box(Modifier.height(labelHeight * progress).clip(RoundedCornerShape(0.dp)).graphicsLayer { alpha = progress }, contentAlignment = Alignment.Center) {
-                                if (progress > 0.01f) Text(label, color = C.Ink,
-                                    fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val puck = Modifier.align(Alignment.CenterStart).offset { IntOffset((4.dp + itemWidth * motion.value).roundToPx(), 0) }
+                    .width(itemWidth).height(height - 8.dp).testTag("nav-selection")
+
+                val drawTabs: @Composable (Boolean) -> Unit = { sampled ->
+                    Row(Modifier.padding(horizontal = 4.dp).selectableGroup()) {
+                        MainTab.entries.forEachIndexed { index, destination ->
+                            val label = stringResource(labels[index])
+                            Column(Modifier.width(itemWidth).height(height).graphicsLayer {
+                                val scale = if (index == tab.ordinal) 1f + .12f * motion.pressProgress else 1f
+                                scaleX = scale; scaleY = scale
+                            }.then(if (sampled) Modifier else Modifier.testTag("nav-" + destination.name.lowercase())
+                                .semantics { contentDescription = label }
+                                .selectable(tab == destination, interactionSource = remember { MutableInteractionSource() }, indication = null,
+                                    role = Role.Tab, onClick = { onTab(destination) })),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Glyph(icons[index], Modifier.size(23.dp), if (sampled || tab == destination) C.Moss else C.Ink)
+                                Box(Modifier.height(labelHeight * progress).clip(RoundedCornerShape(0.dp)).graphicsLayer { alpha = progress }, contentAlignment = Alignment.Center) {
+                                    if (progress > 0.01f) Text(label, color = if (sampled) C.Moss else C.Ink,
+                                        fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
                 }
+                drawTabs(false)
+                if (pressed) GlassSelectionSource(Modifier.matchParentSize(), tabsBackdrop) { drawTabs(true) }
+                GlassSelection(puck.clearAndSetSemantics {}, tabsBackdrop, motion)
             }
             val add = stringResource(R.string.nav_add)
             GlassSurface(Modifier.size(48.dp + 8.dp * progress).testTag("add-nav-pill").semantics { contentDescription = add }, onClick = onAdd) {

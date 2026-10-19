@@ -11,7 +11,15 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 val authConfig = Properties().apply {
     rootProject.file("auth.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
+require(authConfig.getProperty("MAPBOX_ACCESS_TOKEN", "").let { it.isBlank() || it.startsWith("pk.") }) { "MAPBOX_ACCESS_TOKEN must be a public pk. token; never put secret tokens in the app." }
 fun configString(key: String) = "\"" + authConfig.getProperty(key, "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val internalTesting = providers.gradleProperty("oddward.internalTesting").getOrElse("false").toBooleanStrict()
+require(!internalTesting || authConfig.getProperty("API_BASE_URL").orEmpty().trimEnd('/') == "https://oddward-api-staging.nulldevstudio.workers.dev") {
+    "Internal test releases must use the Oddward staging API."
+}
+val signingConfig = Properties().apply {
+    rootProject.file("signing.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
 
 android {
     namespace = "com.oddward.app"
@@ -20,11 +28,30 @@ android {
         applicationId = "com.oddward.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.3.0"
+        versionCode = 26
+        versionName = "0.4.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "MAPBOX_ACCESS_TOKEN", configString("MAPBOX_ACCESS_TOKEN"))
         buildConfigField("String", "API_BASE_URL", configString("API_BASE_URL"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", configString("GOOGLE_WEB_CLIENT_ID"))
+        buildConfigField("boolean", "INTERNAL_TESTING", internalTesting.toString())
+    }
+    signingConfigs {
+        if (!signingConfig.isEmpty) create("localRelease") {
+            storeFile = rootProject.file(requireNotNull(signingConfig.getProperty("storeFile")))
+            storePassword = requireNotNull(signingConfig.getProperty("storePassword"))
+            keyAlias = requireNotNull(signingConfig.getProperty("keyAlias"))
+            keyPassword = requireNotNull(signingConfig.getProperty("keyPassword"))
+        }
+    }
+    buildTypes {
+        release {
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("localRelease")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     testOptions.unitTests.all { it.systemProperty("oddward.contractFixtures", rootProject.file("contracts/fixtures").absolutePath) }
@@ -39,6 +66,10 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.play.location)
+    implementation(libs.mapbox.compose)
+    implementation(libs.mapbox.maps)
+    implementation(libs.mapbox.telemetry)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(project(":core:designsystem"))

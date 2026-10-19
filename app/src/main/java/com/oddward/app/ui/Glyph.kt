@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import com.oddward.core.designsystem.OddwardColors
 
-enum class GlyphKind { Back, Arrow, Eye, EyeOff, Lock, Check, Bookmark, Navigation, Shuffle, Home, Map, User, Plus, Search, Filter, Close }
+enum class GlyphKind { Back, Arrow, Eye, EyeOff, Lock, Check, Bookmark, Navigation, Shuffle, Home, Map, User, Plus, Search, Filter, Close, Locate, Layers, List, North }
 
 @Composable
 fun Glyph(kind: GlyphKind, modifier: Modifier = Modifier.size(22.dp), color: Color = OddwardColors.Ink) {
@@ -23,6 +23,22 @@ fun Glyph(kind: GlyphKind, modifier: Modifier = Modifier.size(22.dp), color: Col
             val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val path = Path()
             when (kind) {
+                GlyphKind.North -> {
+                    path.moveTo(12f, 2f); path.lineTo(20f, 21f); path.lineTo(12f, 17f); path.lineTo(4f, 21f); path.close()
+                }
+                GlyphKind.Locate -> {
+                    drawCircle(color, 7f, Offset(12f, 12f), style = stroke); drawCircle(color, 2f, Offset(12f, 12f), style = stroke)
+                    path.moveTo(12f, 1f); path.lineTo(12f, 5f); path.moveTo(12f, 19f); path.lineTo(12f, 23f)
+                    path.moveTo(1f, 12f); path.lineTo(5f, 12f); path.moveTo(19f, 12f); path.lineTo(23f, 12f)
+                }
+                GlyphKind.Layers -> {
+                    path.moveTo(3f, 8f); path.lineTo(12f, 3f); path.lineTo(21f, 8f); path.lineTo(12f, 13f); path.close()
+                    path.moveTo(3f, 13f); path.lineTo(12f, 18f); path.lineTo(21f, 13f)
+                    path.moveTo(3f, 18f); path.lineTo(12f, 23f); path.lineTo(21f, 18f)
+                }
+                GlyphKind.List -> {
+                    listOf(5f, 12f, 19f).forEach { y -> drawCircle(color, 1f, Offset(4f, y)); path.moveTo(9f, y); path.lineTo(21f, y) }
+                }
                 GlyphKind.Search -> {
                     drawCircle(color, 7f, Offset(10.5f, 10.5f), style = stroke)
                     path.moveTo(16f, 16f); path.lineTo(21f, 21f)

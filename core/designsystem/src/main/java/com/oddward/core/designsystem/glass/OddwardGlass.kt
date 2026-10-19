@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.oddward.core.designsystem.OddwardColors
 import com.oddward.core.designsystem.glass.backdrop.BackdropEffectScope
 import com.oddward.core.designsystem.glass.backdrop.backdrops.LayerBackdrop
@@ -62,7 +63,7 @@ object OddwardGlassMaterial {
     const val SelectionWashAlpha = 0.85f
 }
 
-private val LocalBackdrop = staticCompositionLocalOf<LayerBackdrop> {
+internal val LocalBackdrop = staticCompositionLocalOf<LayerBackdrop> {
     error("Glass surfaces must be inside GlassScene")
 }
 
@@ -88,6 +89,8 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     dark: Boolean = false,
     onClick: (() -> Unit)? = null,
+    wash: Float = 0f,
+    cornerRadius: Dp? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val backdrop = LocalBackdrop.current
@@ -95,7 +98,7 @@ fun GlassSurface(
     val lowRam = remember(context) {
         context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
     }
-    val shape = remember { RoundedCornerShape(50) }
+    val shape = remember(cornerRadius) { cornerRadius?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(50) }
     val density = LocalDensity.current
     val scale = OddwardGlassMaterial.CaptureScale
     val blurPx = with(density) { OddwardGlassMaterial.BlurDp.dp.toPx() } * scale
@@ -162,6 +165,9 @@ fun GlassSurface(
             .clip(shape)
             .then(touch),
         contentAlignment = Alignment.Center,
-        content = content,
+        content = {
+            if (wash > 0f) Box(Modifier.matchParentSize().background(OddwardColors.Porcelain.copy(alpha = wash.coerceIn(0f, 1f))))
+            content()
+        },
     )
 }

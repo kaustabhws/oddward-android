@@ -48,7 +48,12 @@ class RemoteAccountApiTest {
             val api = RemoteAccountApi(Retrofit.Builder().baseUrl(server.url("/")).build().create(AccountService::class.java), UnavailableAuth)
             val testing = """{"policies_required":false,"terms_version":null,"community_version":null,"terms_url":null,"community_url":null,"privacy_url":null}"""
             server.enqueue(MockResponse.Builder().body(testing).build())
-            assertFalse(api.config().policies_required)
+            if (com.oddward.app.BuildConfig.DEBUG || com.oddward.app.BuildConfig.INTERNAL_TESTING) {
+                assertFalse(api.config().policies_required)
+            } else {
+                try { api.config(); fail("Public release accepted staging policy bypass") }
+                catch (e: AccountException) { assertEquals(AccountFailure.PoliciesNotConfigured, e.failure) }
+            }
             server.enqueue(MockResponse.Builder().body(testing.replace("\"terms_version\":null", "\"terms_version\":\"pretend-consent\"")).build())
             try { api.config(); fail("Mixed testing configuration accepted") }
             catch (e: AccountException) { assertEquals(AccountFailure.PoliciesNotConfigured, e.failure) }

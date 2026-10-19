@@ -96,16 +96,16 @@ fun AccountScreen(
                         AccountMode.SignUp -> R.string.signup_title
                         AccountMode.Reset -> R.string.reset_title
                     }), fontFamily = Editorial, fontWeight = FontWeight.Medium,
-                        fontSize = if (signUp) 34.sp else 36.sp, lineHeight = 40.sp, color = C.Ink,
+                        fontSize = if (signUp) 28.sp else 30.sp, lineHeight = 34.sp, color = C.Ink,
                         modifier = Modifier.semantics { heading() })
                     if (!signIn) {
                         Text(stringResource(if (signUp) R.string.signup_body else R.string.reset_body),
-                            Modifier.padding(top = 8.dp), fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp, color = C.Muted)
+                            Modifier.padding(top = 8.dp), fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp, color = C.Muted)
                     }
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(16.dp))
                     if (signUp) {
                         GoogleButton(stringResource(R.string.google_continue), google, !state.busy)
-                        DividerLabel(stringResource(R.string.email_divider), Modifier.padding(vertical = 16.dp))
+                        DividerLabel(stringResource(R.string.email_divider), Modifier.padding(vertical = 12.dp))
                     }
                     AccountField(stringResource(R.string.email_label), state.email, model::emailChanged,
                         stringResource(R.string.email_hint), isError = state.issue in listOf(AccountIssue.EmailRequired, AccountIssue.EmailInvalid),

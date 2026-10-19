@@ -56,7 +56,7 @@ import com.oddward.core.designsystem.glass.GlassScene
 import com.oddward.core.designsystem.glass.GlassSurface
 
 @Composable private fun PlaceBadge(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.background(C.Paper, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
+    Text(text, modifier.background(C.Paper, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
         fontFamily = Interface, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.Moss)
 }
 @Composable internal fun PlaceArtwork(place: Place, modifier: Modifier, showBadge: Boolean = true, onImageLoaded: (Boolean) -> Unit = {}) {
@@ -72,30 +72,30 @@ import com.oddward.core.designsystem.glass.GlassSurface
         if (showBadge && !loaded) PlaceBadge(stringResource(R.string.illustration), Modifier.align(Alignment.TopEnd).padding(16.dp))
     }
 }
-@Composable fun HomeContent(state: DiscoveryState, model: DiscoveryViewModel, list: LazyListState, scroll: DockScrollConnection,
-    onSearch: () -> Unit = {}, onFilters: () -> Unit = {}) {
+@Composable fun HomeContent(state: DiscoveryState, model: DiscoveryViewModel, list: LazyListState, scroll: DockScrollConnection) {
     LazyColumn(Modifier.fillMaxSize().nestedScroll(scroll).testTag("home-feed"), state = list,
-        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 124.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Eyebrow(stringResource(R.string.discovery_eyebrow))
-            Heading(state.collection?.title ?: stringResource(R.string.home_title), Modifier.padding(top = 8.dp), 38)
+            Heading(state.collection?.title ?: stringResource(R.string.home_title), Modifier.padding(top = 6.dp), 30)
             Copy(state.collection?.summary ?: stringResource(R.string.home_body, state.localities.find { it.slug == state.locality }?.name ?: "Guwahati"), Modifier.padding(top = 8.dp))
             if (state.collection != null) TextAction(stringResource(R.string.back_home), model::closeCollection)
         }
-        if (state.collection == null) item { HomeSearch(onSearch, onFilters) }
         if (state.collection == null) item {
-            val chipHeight = with(LocalDensity.current) { 18.sp.toDp() + 24.dp }.coerceAtLeast(48.dp)
-            GlassScene(Modifier.fillMaxWidth().height(chipHeight), background = {}, controls = {
+            val chipHeight = with(LocalDensity.current) { 16.sp.toDp() + 16.dp }
+            GlassScene(Modifier.fillMaxWidth().height(chipHeight.coerceAtLeast(48.dp)), background = {}, controls = {
                 LazyRow(Modifier.fillMaxSize().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf<String?>(null) + InterestIds) { interest ->
                         val selected = interest == state.feedInterest
-                        GlassSurface(Modifier.height(chipHeight).widthIn(min = 48.dp).testTag("filter-" + (interest ?: "all"))
+                        Box(Modifier.height(chipHeight.coerceAtLeast(48.dp)).widthIn(min = 48.dp).testTag("filter-" + (interest ?: "all"))
                             .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                role = Role.RadioButton, onClick = { model.filterInterest(interest) })) {
+                                role = Role.RadioButton, onClick = { model.filterInterest(interest) }), contentAlignment = Alignment.Center) {
+                          GlassSurface(Modifier.height(chipHeight)) {
                             Text(stringResource(if (interest == null) R.string.discover_all else InterestLabels[InterestIds.indexOf(interest)]),
                                 Modifier.background(if (selected) C.Moss else Color.Transparent).fillMaxHeight().wrapContentHeight()
-                                    .padding(horizontal = 16.dp),
-                                fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (selected) Color.White else C.Ink)
+                                    .padding(horizontal = 12.dp),
+                                fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (selected) Color.White else C.Ink)
+                          }
                         }
                     }
                 }
@@ -104,7 +104,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
         if (state.loading && state.places.isEmpty()) item { LoadingMessage() }
         state.failure?.let { error -> item { FailureMessage(error) { if (state.nextCursor != null && state.places.isNotEmpty()) model.loadMore() else model.refresh() } } }
         if (!state.loading && state.failure == null && state.places.isEmpty()) item {
-            Heading(stringResource(R.string.catalogue_empty_title), size = 28)
+            Heading(stringResource(R.string.catalogue_empty_title), size = 22)
             Copy(stringResource(R.string.catalogue_empty_body), Modifier.padding(vertical = 12.dp))
             SolidButton(stringResource(R.string.catalogue_all), { model.filterInterest(null) })
         }
@@ -116,16 +116,16 @@ import com.oddward.core.designsystem.glass.GlassSurface
             state.collections.forEach { collection ->
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(24.dp)).background(C.Paper)
                     .clickable(onClickLabel = stringResource(R.string.collection_open)) { model.openCollection(collection) }.padding(20.dp)) {
-                    Heading(collection.title, size = 25)
+                    Heading(collection.title, size = 22)
                     Copy(collection.summary, Modifier.padding(top = 8.dp))
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(collection.place_count.toString(), fontFamily = Editorial, fontSize = 24.sp, color = C.Moss)
+                        Text(collection.place_count.toString(), fontFamily = Editorial, fontSize = 21.sp, color = C.Moss)
                         Spacer(Modifier.weight(1f)); Glyph(GlyphKind.Arrow, color = C.Moss)
                     }
                 }
             }
         }
-        if (state.places.size > 1) item { Heading(stringResource(R.string.more_places), size = 26) }
+        if (state.places.size > 1) item { Heading(stringResource(R.string.more_places), size = 22) }
         items(state.places.drop(1), key = { it.id }) { place -> PlaceCard(place, onClick = { model.showPlace(place.id) }) }
         if (state.nextCursor != null) item {
             SolidButton(stringResource(if (state.loading) R.string.catalogue_more_loading else R.string.catalogue_more), model::loadMore, enabled = !state.loading)
@@ -133,17 +133,17 @@ import com.oddward.core.designsystem.glass.GlassSurface
     }
 }
 @Composable private fun PlaceCard(place: Place, featured: Boolean = false, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(if (featured) 330.dp else 255.dp).clip(RoundedCornerShape(28.dp)).testTag("place-" + place.id)
+    Box(Modifier.fillMaxWidth().height(if (featured) 280.dp else 220.dp).clip(RoundedCornerShape(28.dp)).testTag("place-" + place.id)
         .clickable(onClickLabel = stringResource(R.string.read_story), onClick = onClick)) {
         PlaceArtwork(place, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(C.Ink.copy(alpha = 0.02f), C.Ink.copy(alpha = 0.95f)))))
         PlaceBadge(stringResource(InterestLabels[InterestIds.indexOf(place.category).coerceAtLeast(0)]),
             Modifier.align(Alignment.TopStart).padding(16.dp).testTag("category-" + place.id))
-        Column(Modifier.align(Alignment.BottomStart).padding(22.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
             if (featured) Text(stringResource(R.string.featured_label).uppercase(), color = C.Citron,
                 fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
             Text(place.title, Modifier.padding(top = 6.dp), fontFamily = Editorial, fontWeight = FontWeight.Medium,
-                fontSize = if (featured) 29.sp else 25.sp, lineHeight = 32.sp, color = Color.White)
+                fontSize = if (featured) 24.sp else 22.sp, lineHeight = 28.sp, color = Color.White)
             Text(place.summary, Modifier.padding(top = 10.dp), fontFamily = Interface, fontSize = 14.sp,
                 fontWeight = FontWeight.Medium, lineHeight = 21.sp, color = Color.White.copy(alpha = 0.9f))
         }
@@ -185,11 +185,11 @@ import com.oddward.core.designsystem.glass.GlassSurface
                 Column(Modifier.fillMaxWidth().offset(y = (-26).dp).background(C.Porcelain, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Eyebrow(stringResource(InterestLabels[InterestIds.indexOf(place.category).coerceAtLeast(0)]) + " · " + place.locality_name)
-                    Heading(place.title, size = 34)
+                    Heading(place.title, size = 28)
                     Copy(place.summary, color = C.Ink)
                     if (state.detailLoading) LoadingMessage() else {
                     if (place.images.isNotEmpty()) TextAction(stringResource(R.string.view_photos), { gallery = true })
-                    Heading(stringResource(R.string.detail_visiting), size = 26)
+                    Heading(stringResource(R.string.detail_visiting), size = 22)
                     Column(Modifier.fillMaxWidth().background(C.Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (place.facts_checked_at != null) {
                             Eyebrow(stringResource(R.string.search_facts_checked, place.facts_checked_at))
@@ -204,11 +204,15 @@ import com.oddward.core.designsystem.glass.GlassSurface
                         }
                     }
                     Copy(stringResource(R.string.detail_source_date, place.source_checked_at))
-                    Heading(stringResource(R.string.detail_story), size = 26)
+                    Heading(stringResource(R.string.detail_story), size = 22)
                     Copy(place.story, color = C.Ink)
-                    Heading(stringResource(R.string.detail_sources), size = 24)
+                    Heading(stringResource(R.string.detail_sources), size = 22)
                     Copy(place.source_title)
                     TextAction(stringResource(R.string.detail_source_open), { runCatching { uri.openUri(place.source_url) } })
+                    place.location?.let { point ->
+                        Copy(stringResource(if (point.precision == "public_approximate") R.string.map_approximate else R.string.map_public_position))
+                        TextAction(stringResource(R.string.map_position_source), { runCatching { uri.openUri(point.source_url) } })
+                    }
                     place.images.forEach { Copy(stringResource(R.string.photo_attribution, it.attribution)) }
                     }
                     if (noDirections) Copy(stringResource(R.string.detail_directions_failed))
@@ -238,7 +242,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
             expanded = !scroll.compact,
             shape = RoundedCornerShape(50), containerColor = C.Moss, contentColor = Color.White,
             icon = { Glyph(GlyphKind.Navigation, Modifier.size(22.dp), Color.White) },
-            text = { Text(directions, fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = { Text(directions, fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
         )
     })
     if (gallery && place != null) Dialog(onDismissRequest = { gallery = false }) {
@@ -257,7 +261,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
 }
 @Composable fun BoundaryContent(tab: MainTab?, onHome: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 24.dp, bottom = 130.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Glyph(if (tab == MainTab.Map) GlyphKind.Map else if (tab == MainTab.Saved) GlyphKind.Bookmark else GlyphKind.Plus, Modifier.size(44.dp), C.Moss)
         Heading(stringResource(if (tab == MainTab.Map) R.string.map_boundary_title else if (tab == MainTab.Saved) R.string.saved_boundary_title else R.string.add_boundary_title))
         Copy(stringResource(if (tab == MainTab.Map) R.string.map_boundary_body else if (tab == MainTab.Saved) R.string.saved_boundary_body else R.string.add_boundary_body))

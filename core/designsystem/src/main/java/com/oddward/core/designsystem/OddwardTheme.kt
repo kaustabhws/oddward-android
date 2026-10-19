@@ -55,10 +55,10 @@ fun OddwardTheme(content: @Composable () -> Unit) {
             outline = OddwardColors.Line,
         ),
         typography = Typography(
-            bodyLarge = TextStyle(fontFamily = Interface, fontSize = 16.sp, lineHeight = 24.sp),
+            bodyLarge = TextStyle(fontFamily = Interface, fontSize = 14.sp, lineHeight = 21.sp),
             bodyMedium = TextStyle(fontFamily = Interface, fontSize = 14.sp, lineHeight = 21.sp),
-            labelLarge = TextStyle(fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
-            headlineLarge = TextStyle(fontFamily = Editorial, fontWeight = FontWeight.Medium, fontSize = 36.sp, lineHeight = 40.sp),
+            labelLarge = TextStyle(fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+            headlineLarge = TextStyle(fontFamily = Editorial, fontWeight = FontWeight.Medium, fontSize = 30.sp, lineHeight = 35.sp),
         ),
         content = content,
     )

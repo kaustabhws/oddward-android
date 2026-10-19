@@ -10,6 +10,20 @@ import java.io.File
 
 class RemoteDiscoveryApiTest {
     private fun fixture(name: String) = File(requireNotNull(System.getProperty("oddward.contractFixtures")), name).readText()
+    @Test fun spatialRequestsUseOnlyTheViewportAndPublicFiltersWithBoundedSharedFixtures() = runTest {
+        MockWebServer().use { server ->
+            server.start(); val api = RemoteDiscoveryApi(Retrofit.Builder().baseUrl(server.url("/")).build().create(DiscoveryService::class.java))
+            val area=MapArea(91.0,26.0,92.0,27.0,12)
+            server.enqueue(MockResponse.Builder().body(fixture("map-clusters.json")).build())
+            assertEquals(4,api.map(area,SearchFilters()).items.last().count)
+            val map=server.takeRequest();assertTrue(map.target.startsWith("/v1/map-clusters?"));assertTrue(map.target.contains("zoom=12"));assertFalse(map.target.contains("limit="));assertNull(map.headers["Authorization"])
+            server.enqueue(MockResponse.Builder().body(fixture("map-places.json")).build())
+            assertEquals("public_approximate",api.mapPlaces(area,SearchFilters(),null).items.single().location?.precision)
+            val list=server.takeRequest();assertTrue(list.target.contains("bbox="));assertTrue(list.target.contains("locality=all"));assertFalse(list.target.contains("latitude="))
+            server.enqueue(MockResponse.Builder().body(fixture("map-clusters.json").replace("\"count\": 4","\"count\": 1")).build())
+            try {api.map(area,SearchFilters());fail("Singleton without a place accepted")}catch(e:DiscoveryException){assertEquals(DiscoveryFailure.Unavailable,e.failure)}
+        }
+    }
     @Test fun guestsUsePublicRequestsWithNoCredentialsAndReadTheBackendFixtures() = runTest {
         MockWebServer().use { server ->
             server.start(); val api = RemoteDiscoveryApi(Retrofit.Builder().baseUrl(server.url("/")).build().create(DiscoveryService::class.java))
