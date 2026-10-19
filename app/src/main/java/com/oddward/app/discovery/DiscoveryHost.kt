@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -34,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.oddward.app.R
 import com.oddward.app.account.AccountStage
 import com.oddward.app.account.AccountViewModel
@@ -42,13 +44,19 @@ import com.oddward.core.designsystem.OddwardColors as C
 import com.oddward.core.designsystem.glass.GlassScene
 
 @Composable fun DiscoveryHost(account: AccountViewModel, model: DiscoveryViewModel, onSignIn: () -> Unit,
-    onSignOut: () -> Unit, onIntroComplete: () -> Unit) {
+    onSignOut: () -> Unit, onIntroComplete: () -> Unit,
+    search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current))) {
     val context = LocalContext.current
     val a = account.state; val signedIn = a.stage == AccountStage.Ready
     val s = model.state
     val density = LocalDensity.current
     val scroll = remember(density) { DockScrollConnection(with(density) { 28.dp.toPx() }, with(density) { 12.dp.toPx() }) }
     val homeList = rememberLazyListState()
+    val searchList = rememberLazyListState()
+    var searchFocus by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(search.state.query, search.state.filters, search.state.kind) { searchList.scrollToItem(0) }
+    val owner = if (signedIn) a.identity?.uid else null
+    LaunchedEffect(owner) { search.bind(owner) }
     LaunchedEffect(s.locality, s.feedInterest, s.collection?.id) { homeList.scrollToItem(0); scroll.expand() }
     var adding by remember { mutableStateOf(false) }
     val gateway = remember(context) { AndroidLocationGateway(context) }
@@ -126,15 +134,23 @@ import com.oddward.core.designsystem.glass.GlassScene
         PlaceDetailScreen(s, model)
         return
     }
+    if (search.state.active && search.state.owner == (owner ?: "guest") && s.collection == null) {
+        AnimatedContent(search.state.draft != null, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "search filters transition") { filters ->
+            if (filters) SearchFiltersScreen(search, s.localities)
+            else SearchScreen(search, searchList, searchFocus, { searchFocus = false }, model::showPlace, model::openCollection)
+        }
+        return
+    }
     BackHandler(adding || s.collection != null || s.tab != MainTab.Home) {
         when { adding -> adding = false; s.tab != MainTab.Home -> model.select(MainTab.Home); else -> model.closeCollection() }
     }
     GlassScene(Modifier.fillMaxSize(), background = {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            DiscoveryHeader(s.localities.find { it.slug == s.locality }?.name ?: "Guwahati", !signedIn || a.sessionConfirmed, model::chooseLocation)
+            DiscoveryHeader(s.localities.find { it.slug == (s.collection?.locality_slug ?: s.locality) }?.name ?: "Guwahati", !signedIn || a.sessionConfirmed, model::chooseLocation)
             AnimatedContent(if (adding) null else s.tab, modifier = Modifier.weight(1f), transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "destination transition") { tab ->
                 when (tab) {
-                    MainTab.Home -> HomeContent(s, model, homeList, scroll)
+                    MainTab.Home -> HomeContent(s, model, homeList, scroll,
+                        { searchFocus = true; search.open() }, { searchFocus = false; search.open(filters = true) })
                     MainTab.You -> Column(Modifier.fillMaxSize().background(C.Porcelain).nestedScroll(scroll)
                         .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 16.dp, bottom = 130.dp),
                         verticalArrangement = Arrangement.spacedBy(22.dp)) {

@@ -17,6 +17,7 @@ import com.oddward.app.account.AccountJourneyScreen
 import com.oddward.app.discovery.DiscoveryHost
 import com.oddward.app.discovery.DiscoveryViewModel
 import com.oddward.app.discovery.LocalDiscoverySettings
+import com.oddward.app.discovery.SearchViewModel
 import com.oddward.app.onboarding.GuestEntryScreen
 import com.oddward.app.onboarding.OnboardingScreen
 import com.oddward.app.onboarding.WelcomeScreen
@@ -25,7 +26,8 @@ enum class EntryScreen { Welcome, Discover, Stories, SignIn, SignUp, Reset, Gues
 
 @Composable
 fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.factory(LocalContext.current)),
-    discovery: DiscoveryViewModel = viewModel(factory = DiscoveryViewModel.factory(LocalContext.current))) {
+    discovery: DiscoveryViewModel = viewModel(factory = DiscoveryViewModel.factory(LocalContext.current)),
+    search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current))) {
     val context = LocalContext.current
     val settings = remember(context) { LocalDiscoverySettings(context) }
     var routes by rememberSaveable { mutableStateOf(listOf(if (settings.introSeen()) EntryScreen.Guest.name else EntryScreen.Welcome.name)) }
@@ -34,15 +36,20 @@ fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.fa
     val state = model.state
     LaunchedEffect(Unit) { model.start() }
     LaunchedEffect(state.identity?.uid) { if (state.identity == null) discovery.clear() }
+    var previousOwner by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.identity?.uid) {
+        if (previousOwner != null && state.identity == null) search.clear()
+        previousOwner = state.identity?.uid
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (state.stage in listOf(AccountStage.VerifyEmail, AccountStage.Ready, AccountStage.Connection)) model.refresh()
     }
-    fun signOut() { discovery.clear(); routes = listOf(EntryScreen.Welcome.name); model.signOut() }
+    fun signOut() { search.clear(); discovery.clear(); routes = listOf(EntryScreen.Welcome.name); model.signOut() }
     if (state.stage == AccountStage.Ready || (state.stage == AccountStage.Entry && current == EntryScreen.Guest)) {
         SideEffect { activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView).apply {
             isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true
         } } }
-        DiscoveryHost(model, discovery, { routes = routes + EntryScreen.SignIn.name }, ::signOut, settings::markIntroSeen)
+        DiscoveryHost(model, discovery, { routes = routes + EntryScreen.SignIn.name }, ::signOut, settings::markIntroSeen, search)
         return
     }
     if (state.stage != AccountStage.Entry && !(state.stage == AccountStage.Ready && current == EntryScreen.Guest)) {

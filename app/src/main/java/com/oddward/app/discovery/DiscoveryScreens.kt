@@ -59,7 +59,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
     Text(text, modifier.background(C.Paper, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
         fontFamily = Interface, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.Moss)
 }
-@Composable private fun PlaceArtwork(place: Place, modifier: Modifier, showBadge: Boolean = true, onImageLoaded: (Boolean) -> Unit = {}) {
+@Composable internal fun PlaceArtwork(place: Place, modifier: Modifier, showBadge: Boolean = true, onImageLoaded: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var loaded by remember(place.id, place.images.firstOrNull()?.url) { mutableStateOf(false) }
     Box(modifier) {
@@ -72,7 +72,8 @@ import com.oddward.core.designsystem.glass.GlassSurface
         if (showBadge && !loaded) PlaceBadge(stringResource(R.string.illustration), Modifier.align(Alignment.TopEnd).padding(16.dp))
     }
 }
-@Composable fun HomeContent(state: DiscoveryState, model: DiscoveryViewModel, list: LazyListState, scroll: DockScrollConnection) {
+@Composable fun HomeContent(state: DiscoveryState, model: DiscoveryViewModel, list: LazyListState, scroll: DockScrollConnection,
+    onSearch: () -> Unit = {}, onFilters: () -> Unit = {}) {
     LazyColumn(Modifier.fillMaxSize().nestedScroll(scroll).testTag("home-feed"), state = list,
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         item {
@@ -81,6 +82,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
             Copy(state.collection?.summary ?: stringResource(R.string.home_body, state.localities.find { it.slug == state.locality }?.name ?: "Guwahati"), Modifier.padding(top = 8.dp))
             if (state.collection != null) TextAction(stringResource(R.string.back_home), model::closeCollection)
         }
+        if (state.collection == null) item { HomeSearch(onSearch, onFilters) }
         if (state.collection == null) item {
             val chipHeight = with(LocalDensity.current) { 18.sp.toDp() + 24.dp }.coerceAtLeast(48.dp)
             GlassScene(Modifier.fillMaxWidth().height(chipHeight), background = {}, controls = {
@@ -189,6 +191,14 @@ import com.oddward.core.designsystem.glass.GlassSurface
                     if (place.images.isNotEmpty()) TextAction(stringResource(R.string.view_photos), { gallery = true })
                     Heading(stringResource(R.string.detail_visiting), size = 26)
                     Column(Modifier.fillMaxWidth().background(C.Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (place.facts_checked_at != null) {
+                            Eyebrow(stringResource(R.string.search_facts_checked, place.facts_checked_at))
+                            place.duration_minutes?.let { Copy(stringResource(R.string.search_visit_minutes, it), color = C.Ink) }
+                            place.fee_category?.let { Copy(stringResource(if (it == "free") R.string.search_free else R.string.search_paid), color = C.Ink) }
+                            listOf(R.string.search_appointment_free to place.appointment_free, R.string.search_step_free to place.step_free, R.string.search_seating to place.seating).forEach { (label, observed) ->
+                                if (observed == true) Copy(stringResource(label), color = C.Ink)
+                            }
+                        }
                         listOf(R.string.detail_access to place.access_note, R.string.detail_fees to place.fee_note, R.string.detail_hours to place.opening_note).forEach { (label, value) ->
                             Eyebrow(stringResource(label)); Copy(value, color = C.Ink)
                         }

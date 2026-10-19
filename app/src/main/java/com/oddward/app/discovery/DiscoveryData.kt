@@ -10,7 +10,9 @@ val InterestIds = listOf("architecture", "histories", "museums", "nature", "art"
 @Serializable data class Place(val id: String, val title: String, val summary: String, val category: String,
     val locality_slug: String, val locality_name: String, val images: List<PlaceImage> = emptyList(), val rank: Int = 0,
     val story: String = "", val access_note: String = "", val fee_note: String = "", val opening_note: String = "",
-    val source_url: String = "", val source_title: String = "", val source_checked_at: String = "", val updated_at: String = "")
+    val source_url: String = "", val source_title: String = "", val source_checked_at: String = "", val updated_at: String = "",
+    val duration_minutes: Int? = null, val fee_category: String? = null, val appointment_free: Boolean? = null,
+    val step_free: Boolean? = null, val seating: Boolean? = null, val facts_checked_at: String? = null)
 @Serializable data class EditorialCollection(val id: String, val title: String, val summary: String,
     val locality_slug: String, val place_count: Int)
 @Serializable data class PlacePage(val items: List<Place>, val next_cursor: String?)
@@ -22,8 +24,8 @@ interface DiscoveryApi {
     suspend fun places(locality: String, interests: Set<String>, cursor: String? = null, collection: String? = null): PlacePage
     suspend fun place(id: String): Place
 }
-enum class DiscoveryFailure { Network, Unavailable, RateLimited, Missing }
-class DiscoveryException(val failure: DiscoveryFailure) : Exception(failure.name)
+enum class DiscoveryFailure { Network, Unavailable, RateLimited, Missing, InvalidQuery }
+class DiscoveryException(val failure: DiscoveryFailure, val retryAfterSeconds: Int = 60) : Exception(failure.name)
 object UnavailableDiscovery : DiscoveryApi {
     private fun unavailable(): Nothing = throw DiscoveryException(DiscoveryFailure.Unavailable)
     override suspend fun localities(): List<Locality> = unavailable()

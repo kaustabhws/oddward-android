@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import com.oddward.core.designsystem.OddwardColors
 
-enum class GlyphKind { Back, Arrow, Eye, EyeOff, Lock, Check, Bookmark, Navigation, Shuffle, Home, Map, User, Plus }
+enum class GlyphKind { Back, Arrow, Eye, EyeOff, Lock, Check, Bookmark, Navigation, Shuffle, Home, Map, User, Plus, Search, Filter, Close }
 
 @Composable
 fun Glyph(kind: GlyphKind, modifier: Modifier = Modifier.size(22.dp), color: Color = OddwardColors.Ink) {
@@ -23,6 +23,15 @@ fun Glyph(kind: GlyphKind, modifier: Modifier = Modifier.size(22.dp), color: Col
             val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val path = Path()
             when (kind) {
+                GlyphKind.Search -> {
+                    drawCircle(color, 7f, Offset(10.5f, 10.5f), style = stroke)
+                    path.moveTo(16f, 16f); path.lineTo(21f, 21f)
+                }
+                GlyphKind.Close -> { path.moveTo(6f, 6f); path.lineTo(18f, 18f); path.moveTo(18f, 6f); path.lineTo(6f, 18f) }
+                GlyphKind.Filter -> {
+                    path.moveTo(3f, 7f); path.lineTo(21f, 7f); path.moveTo(3f, 17f); path.lineTo(21f, 17f)
+                    drawCircle(color, 2.5f, Offset(8f, 7f), style = stroke); drawCircle(color, 2.5f, Offset(16f, 17f), style = stroke)
+                }
                 GlyphKind.Home -> {
                     path.moveTo(3f, 10f); path.lineTo(12f, 3f); path.lineTo(21f, 10f); path.lineTo(21f, 21f)
                     path.lineTo(15f, 21f); path.lineTo(15f, 14f); path.lineTo(9f, 14f); path.lineTo(9f, 21f); path.lineTo(3f, 21f); path.close()

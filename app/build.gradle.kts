@@ -20,8 +20,8 @@ android {
         applicationId = "com.oddward.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.2.4"
+        versionCode = 13
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", configString("API_BASE_URL"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", configString("GOOGLE_WEB_CLIENT_ID"))

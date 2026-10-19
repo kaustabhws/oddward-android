@@ -33,4 +33,21 @@ class RemoteDiscoveryApiTest {
             try { api.localities(); fail("Oversized body accepted") } catch (e: DiscoveryException) { assertEquals(DiscoveryFailure.Unavailable, e.failure) }
         }
     }
+    @Test fun searchUsesBoundedPublicFiltersAndPreservesRetryAfterWithoutLeakingCredentials() = runTest {
+        MockWebServer().use { server ->
+            server.start(); val api = RemoteDiscoveryApi(Retrofit.Builder().baseUrl(server.url("/")).build().create(DiscoveryService::class.java))
+            server.enqueue(MockResponse.Builder().body(fixture("search-places.json")).build())
+            val page = api.searchPlaces("নদী", SearchFilters(interests = setOf("nature"), fee = "free", includeUnknown = false), null)
+            assertNull(page.items.single().fee_category)
+            val request = server.takeRequest(); assertNull(request.headers["Authorization"])
+            assertTrue(request.target.contains("locality=all")); assertTrue(request.target.contains("include_unknown=false")); assertTrue(request.target.contains("interests=nature"))
+            server.enqueue(MockResponse.Builder().body(fixture("search-collections.json")).build())
+            assertEquals(6, api.searchCollections("stories", SearchFilters(), null).items.single().place_count)
+            server.enqueue(MockResponse.Builder().code(429).addHeader("Retry-After", "4").body("{}").build())
+            try { api.searchPlaces("court", SearchFilters(), null); fail("Rate limit ignored") }
+            catch (e: DiscoveryException) { assertEquals(DiscoveryFailure.RateLimited, e.failure); assertEquals(4, e.retryAfterSeconds) }
+            try { api.searchPlaces("x".repeat(121), SearchFilters(), null); fail("Unbounded query accepted") }
+            catch (e: DiscoveryException) { assertEquals(DiscoveryFailure.InvalidQuery, e.failure) }
+        }
+    }
 }

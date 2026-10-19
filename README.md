@@ -1,10 +1,20 @@
 # Oddward Android
 
-Standalone Android repository: [clone and configure a new laptop](SETUP.md). Source, Gradle wrapper, assets, glass implementation and ten public contract fixtures are included. Firebase configuration, signing keys, local settings and build outputs are ignored. Links beginning with `../` below refer to the original multi-project workspace; they are not needed to build this repository.
+Standalone Android repository: [clone and configure a new laptop](SETUP.md). Source, Gradle wrapper, assets, glass implementation and twelve public contract fixtures are included. Firebase configuration, signing keys, local settings and build outputs are ignored. Links beginning with `../` below refer to the original multi-project workspace; they are not needed to build this repository.
 
 Approved visual reference: `../android-app-design/` (approximately 95% fidelity, with minor alignment corrections). Glass rendering/interaction comes specifically from `../Convx/`, not the reference's basic CSS effect. See [design and liquid-glass source note](../docs/21-design-and-liquid-glass.md) for exact files and the glass-only reuse boundary.
 
 Implementation home for the Kotlin + Jetpack Compose application. The visual system is custom Oddward editorial design with liquid-glass navigation/controls, as specified in [the root design prompt](../DESIGN_PROMPT.md). Material components may supply implementation primitives without dictating the visual identity.
+
+## Search and Filters — current debug 0.3.0 (code 13)
+
+Phase 3 milestone 5 adds the approved Home search entry, focused search and full-screen Filters. Search covers the published catalogue worldwide rather than restricting users to their current city. The current seed remains six Guwahati places and one collection. All/Places/Collections, title highlights, honest Illustration fallback captions, local recent queries/clear history, independent recovery and signed pagination are connected. Query/filter/type state restores after recreation; story Back preserves search/scroll context. Cancelled or stale work cannot replace another query/account, and interrupted searches resume when reopened.
+
+Filters use a separate draft with Apply/Reset/cancel, a pinned Show results action, interests, world/catalogued area, visit duration, known fee category with explicit unknown inclusion, and verified access observations. Existing unconfirmed facts stay unknown. Offline/server/empty/partial results, failed/expired pagination and Retry-After cooldowns have honest recovery. Recent history is capped at eight, excluded from backup/transfer, never uploaded as history and cleared on logout/account change. The API receives only the submitted/current matching query; no search query analytics are added. Location does not limit worldwide exploration and coordinates still stay on-device. Map/nearby/distance behavior is milestone 6, without adding a fake slider here.
+
+Backend migration 0006 and the matching search API are deployed to staging. No new Firebase key, Maps key or dependency is required for this milestone. Existing split liquid-glass navigation, Directions styling, cached-account/background-validation boundaries and device permission handling remain intact. **78 Android unit tests** and **44 backend tests** pass; debug and instrumentation APKs assemble, lint has zero errors, all shared fixtures/28 glass hashes/Convx comparisons and signing checks pass. No phone/emulator was connected; device UX, accessibility and GPU/performance checks remain pending. See the workspace [delivery record](../docs/23-milestone-5-search-filters.md).
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`, **20,462,082 bytes**; SHA-256 `2f186818954986833e8d249e192131ad0521d62ec6b197cf0ead2233df1eb45e`. The established SHA-1/SHA-256 signing fingerprints remain unchanged. Lint: zero errors, 45 warnings.
 
 ## Android foundation
 
@@ -13,7 +23,7 @@ Implementation home for the Kotlin + Jetpack Compose application. The visual sys
 - `brand/`: logo selection and archived color explorations. Only the approved original is packaged in the app.
 - `tools/`: reproducible glass import, asset retrieval and read-only static checks.
 
-## Browse and Read — current debug 0.2.4 (code 12)
+## Browse and Read — previous debug 0.2.4 (code 12)
 
 Debug 0.2.4 fixes device-specific location onboarding: a completed account on a new device/data clear still sees the location explanation when OS access is missing, without repeating interests/name setup. A per-device/account explicit skip stays optional and is cleared by a real grant. Successful matching auto-continues onboarding once; Preferences refresh stays in Preferences. Existing-account completion keeps the prefetched feed and skips redundant owner writes. Recent usable Android fixes (at most two minutes old, accuracy within 10 km) are reused before fresh requests. Continue works while finding; denial/resume, settings return, saving Back behavior and account-check retry feedback are connected. No location coordinates are persisted or uploaded, and no API key/dependency/backend change is needed.
 

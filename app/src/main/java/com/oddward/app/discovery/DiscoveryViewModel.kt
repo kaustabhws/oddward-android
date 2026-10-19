@@ -172,7 +172,7 @@ class DiscoveryViewModel(private val api: DiscoveryApi, private val settings: Di
         loadJob = viewModelScope.launch {
             try {
                 val (page, collections) = coroutineScope {
-                    val page = async { api.places(before.locality, if (before.collection == null) setOfNotNull(before.feedInterest) else emptySet(), cursor, before.collection?.id) }
+                    val page = async { api.places(before.collection?.locality_slug ?: before.locality, if (before.collection == null) setOfNotNull(before.feedInterest) else emptySet(), cursor, before.collection?.id) }
                     val collections = async { if (reset) api.collections(before.locality) else before.collections }
                     page.await() to collections.await()
                 }
