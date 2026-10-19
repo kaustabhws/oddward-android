@@ -65,7 +65,8 @@ def main():
     for item in list(versions["libraries"].values()) + list(versions["plugins"].values()):
         if isinstance(item.get("version"), dict):
             assert item["version"]["ref"] in versions["versions"]
-    strings = ET.parse(ROOT / "app/src/main/res/values/strings.xml").getroot()
+    strings = [node for path in (ROOT / "app/src/main/res/values").glob("*.xml")
+               for node in ET.parse(path).getroot() if node.tag in {"string", "plurals"}]
     names = [node.attrib["name"] for node in strings]
     assert len(names) == len(set(names)), "Duplicate string resource"
     drawable_names = {p.stem for p in ROOT.rglob("res/drawable*/*") if p.is_file()}

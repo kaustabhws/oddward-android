@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.oddward.app.R
 import com.oddward.app.ui.*
+import com.oddward.app.saves.SaveAction
 import com.oddward.core.designsystem.Editorial
 import com.oddward.core.designsystem.Interface
 import com.oddward.core.designsystem.OddwardColors as C
@@ -212,6 +213,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
             Text(place.summary, maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = Interface, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 20.sp, color = C.Muted)
             Text(place.locality_name, fontFamily = Interface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = C.Moss)
         }
+        SaveAction(place, compact = true)
     }
 }
 internal fun highlightSearch(title: String, query: String) = buildAnnotatedString {

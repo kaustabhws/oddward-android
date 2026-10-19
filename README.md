@@ -6,11 +6,21 @@ Approved visual reference: `../android-app-design/` (approximately 95% fidelity,
 
 Implementation home for the Kotlin + Jetpack Compose application. The visual system is custom Oddward editorial design with liquid-glass navigation/controls, as specified in [the root design prompt](../DESIGN_PROMPT.md). Material components may supply implementation primitives without dictating the visual identity.
 
-## Current source 0.4.8 (code 26)
+## Current source 0.5.0 (code 27)
+
+Milestone 7 adds Want to go, independent Visited records with optional date-only dates, private Saved folders/history, per-card and detail actions, and a custom Compose bookmark-fold/stamp/ribbon confirmation. Pending states do not celebrate until server/disk confirmation. Errors roll back the visible choice and preserve the operation ID for safe retry; conflicts load the current server state.
+
+Guest saves stay on-device (up to 500). Import requires a specific confirmation after sign-in; existing cloud flags combine with logical OR and unconfirmed rows stay on-device. Signed-in history is owner-bound in memory and dropped on account changes/session rejection. Private downloads, a persistent offline mutation queue, custom lists and notes remain later milestones. The approved FlowB detail actions and FlowC folder/list/timeline composition guide these screens; future list/download controls are omitted instead of faked. New glass/native Mapbox code is not introduced.
+
+Only the debug APK is built for this milestone. Milestone 7 publication was authorized on 20 October 2026. Saved-screen layout and animation refinements are deferred for the next polish pass. Previous generated release/debug/test APKs were removed before building. Credentials, signing files and outputs remain ignored. [Milestone 7 verification](../docs/25-milestone-7-saves-visits.md).
+
+Verification: all **120 debug unit tests** pass; lint has **zero errors / 46 existing warnings**; device tests compile; source/resources/contracts and all 30 glass hashes match. The debug APK signature and 16 KB ZIP alignment pass. APK: `app/build/outputs/apk/debug/app-debug.apk` (**128,696,468 bytes**), SHA-256 `f152f8d95efa28e638ea2eab1fd5a004f5baac61c9a10412cebb2ee2dc5ba7e5`. On-device motion and real two-device sync remain unverified. Debug and installed test-release certificates differ; no installation or data clearing was performed.
+
+## Previous source 0.4.8 (code 26)
 
 Map distance starts at **5 km**, including before the first camera bounds arrive. Selecting another range or Map area remains supported; an explicit unrestricted choice persists through pan/zoom. Explore wider area still removes the radius. The default is independent of temporary viewport availability. Existing map-load, attribution and glass capture crash fixes remain unchanged.
 
-This publication checkpoints the reviewed milestone 6 Mapbox/search/glass/location refinements plus the default-distance patch. Milestone 7 (Saves and Visits) has not been started. The signed release uses the same locally ignored test keystore, so Firebase signing fingerprints stay unchanged. Credentials, local configuration and generated APKs are not in Git. The founder requested push first, then release build/install without opening the app. Pre-publication checks: all 102 release unit tests pass, including the new default/explicit-unrestricted regression; static source/resources/contracts/glass integrity checks pass. APK assembly follows publication.
+This publication checkpoints the reviewed milestone 6 Mapbox/search/glass/location refinements plus the default-distance patch. Milestone 7 was next at that checkpoint. The signed release uses the same locally ignored test keystore, so Firebase signing fingerprints stay unchanged. Credentials, local configuration and generated APKs are not in Git. The founder requested push first, then release build/install without opening the app. Pre-publication checks: all 102 release unit tests pass, including the new default/explicit-unrestricted regression; static source/resources/contracts/glass integrity checks pass. APK assembly follows publication.
 
 ## Previous internal release 0.4.7 (code 25)
 

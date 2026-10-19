@@ -28,8 +28,8 @@ android {
         applicationId = "com.oddward.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.4.8"
+        versionCode = 27
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "MAPBOX_ACCESS_TOKEN", configString("MAPBOX_ACCESS_TOKEN"))
         buildConfigField("String", "API_BASE_URL", configString("API_BASE_URL"))

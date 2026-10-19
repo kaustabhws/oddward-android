@@ -49,6 +49,7 @@ import coil3.request.crossfade
 import com.oddward.app.R
 import com.oddward.app.onboarding.MapIllustration
 import com.oddward.app.ui.*
+import com.oddward.app.saves.*
 import com.oddward.core.designsystem.Editorial
 import com.oddward.core.designsystem.Interface
 import com.oddward.core.designsystem.OddwardColors as C
@@ -139,6 +140,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(C.Ink.copy(alpha = 0.02f), C.Ink.copy(alpha = 0.95f)))))
         PlaceBadge(stringResource(InterestLabels[InterestIds.indexOf(place.category).coerceAtLeast(0)]),
             Modifier.align(Alignment.TopStart).padding(16.dp).testTag("category-" + place.id))
+        SaveAction(place, compact = true, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
             if (featured) Text(stringResource(R.string.featured_label).uppercase(), color = C.Citron,
                 fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
@@ -164,10 +166,12 @@ import com.oddward.core.designsystem.glass.GlassSurface
     }), Modifier.padding(vertical = 12.dp))
     SolidButton(stringResource(R.string.retry), retry)
 }
-@Composable fun PlaceDetailScreen(state: DiscoveryState, model: DiscoveryViewModel) {
+@Composable fun PlaceDetailScreen(state: DiscoveryState, model: DiscoveryViewModel, onVerify: () -> Unit = {}) {
     val place = state.detail
     val context = LocalContext.current; val uri = LocalUriHandler.current
     var gallery by remember(place?.id) { mutableStateOf(false) }
+    var visitDate by remember(place?.id) { mutableStateOf(false) }
+    val saves = LocalSaves.current
     var noDirections by remember(place?.id) { mutableStateOf(false) }
     var imageLoaded by remember(place?.id, place?.images?.firstOrNull()?.url) { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -187,6 +191,15 @@ import com.oddward.core.designsystem.glass.GlassSurface
                     Eyebrow(stringResource(InterestLabels[InterestIds.indexOf(place.category).coerceAtLeast(0)]) + " · " + place.locality_name)
                     Heading(place.title, size = 28)
                     Copy(place.summary, color = C.Ink)
+                    if (saves != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SaveAction(place, modifier = Modifier.weight(1f))
+                            SaveAction(place, kind = SavedKind.Visited, modifier = Modifier.weight(1f))
+                        }
+                        if (!saves.state.confirmed) { Copy(stringResource(R.string.save_check_session)); TextAction(stringResource(R.string.retry), onVerify) }
+                        if (saves.state.entries[place.id]?.visited == true) TextAction(stringResource(R.string.save_visit_date), { visitDate = true }, enabled = saves.editable && place.id !in saves.state.pending)
+                        SaveFeedback(onVerify)
+                    }
                     if (state.detailLoading) LoadingMessage() else {
                     if (place.images.isNotEmpty()) TextAction(stringResource(R.string.view_photos), { gallery = true })
                     Heading(stringResource(R.string.detail_visiting), size = 22)
@@ -244,6 +257,9 @@ import com.oddward.core.designsystem.glass.GlassSurface
             icon = { Glyph(GlyphKind.Navigation, Modifier.size(22.dp), Color.White) },
             text = { Text(directions, fontFamily = Interface, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
         )
+    })
+    if (visitDate && place != null) VisitDateDialog(saves?.state?.entries?.get(place.id)?.visited_on, { visitDate = false }, {
+        saves?.model?.date(place.id, it); visitDate = false
     })
     if (gallery && place != null) Dialog(onDismissRequest = { gallery = false }) {
         Column(Modifier.clip(RoundedCornerShape(24.dp)).background(C.Porcelain).padding(16.dp)) {

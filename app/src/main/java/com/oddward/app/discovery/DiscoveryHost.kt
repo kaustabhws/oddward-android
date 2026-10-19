@@ -43,13 +43,27 @@ import com.oddward.app.R
 import com.oddward.app.account.AccountStage
 import com.oddward.app.account.AccountViewModel
 import com.oddward.app.ui.*
+import com.oddward.app.saves.*
 import com.oddward.core.designsystem.OddwardColors as C
 import com.oddward.core.designsystem.glass.GlassScene
 
 @Composable fun DiscoveryHost(account: AccountViewModel, model: DiscoveryViewModel, onSignIn: () -> Unit,
     onSignOut: () -> Unit, onIntroComplete: () -> Unit,
     search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current)),
-    maps: MapViewModel = viewModel(factory = MapViewModel.factory)) {
+    maps: MapViewModel = viewModel(factory = MapViewModel.factory),
+    saves: SaveViewModel = viewModel(factory = SaveViewModel.factory(LocalContext.current))) {
+    val a = account.state
+    val uid = if (a.stage == AccountStage.Ready) a.identity?.uid else null
+    val confirmed = uid == null || a.sessionConfirmed
+    LaunchedEffect(uid, confirmed) { saves.bind(uid, confirmed) }
+    DisposableEffect(saves) { onDispose { saves.clear() } }
+    CompositionLocalProvider(LocalSaves provides SaveSession(saves, uid ?: "guest", confirmed)) {
+        DiscoveryBody(account, model, onSignIn, onSignOut, onIntroComplete, search, maps)
+    }
+}
+
+@Composable private fun DiscoveryBody(account: AccountViewModel, model: DiscoveryViewModel, onSignIn: () -> Unit,
+    onSignOut: () -> Unit, onIntroComplete: () -> Unit, search: SearchViewModel, maps: MapViewModel) {
     val context = LocalContext.current
     val a = account.state; val signedIn = a.stage == AccountStage.Ready
     val s = model.state
@@ -155,7 +169,7 @@ import com.oddward.core.designsystem.glass.GlassScene
     }
     if (s.detailId != null) {
         BackHandler { model.closePlace() }
-        PlaceDetailScreen(s, model)
+        PlaceDetailScreen(s, model, account::refresh)
         return
     }
     val searching = search.state.active && search.state.owner == (owner ?: "guest") && !(searchCollection && s.collection != null)
@@ -192,6 +206,7 @@ import com.oddward.core.designsystem.glass.GlassScene
                         if (tab == MainTab.Home) Spacer(Modifier.height(discoveryHeaderHeight()))
                         when (tab) {
                             MainTab.Home -> HomeContent(s, model, homeList, scroll)
+                            MainTab.Saved -> SavedContent(model::showPlace, { model.select(MainTab.Home) }, onSignIn, account::refresh)
                             MainTab.You -> Column(Modifier.fillMaxSize().background(C.Porcelain).nestedScroll(scroll)
                                 .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 16.dp, bottom = 130.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -225,6 +240,9 @@ import com.oddward.core.designsystem.glass.GlassScene
         maps.state.draft?.let { draft ->
             CatalogueFilters(draft, s.localities, maps::draft, maps::dismissFilters, maps::resetDraft, maps::applyFilters)
         }
+        val saveSession = LocalSaves.current
+        if (saveSession?.state?.failure != null && s.tab != MainTab.Saved)
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 100.dp)) { SaveFeedback(account::refresh) }
     }
 }
 

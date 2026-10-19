@@ -233,7 +233,7 @@ import kotlin.math.roundToInt
                         Text(place.title, fontFamily = Editorial, fontSize = 18.sp, color = C.Ink)
                         MapDistance(s.position, place.location)
                     }
-                    Glyph(GlyphKind.Arrow, Modifier.size(22.dp), C.Moss)
+                    com.oddward.app.saves.SaveAction(place, compact = true)
                 }
             }
         }
