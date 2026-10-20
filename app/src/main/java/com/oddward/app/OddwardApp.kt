@@ -29,6 +29,18 @@ fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.fa
     discovery: DiscoveryViewModel = viewModel(factory = DiscoveryViewModel.factory(LocalContext.current)),
     search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current))) {
     val context = LocalContext.current
+    val runtime = remember(context) { com.oddward.app.offline.OfflineRuntime.get(context) }
+    val uid = model.state.identity?.uid
+    LaunchedEffect(uid, model.state.sessionConfirmed) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runtime.activate(uid, model.state.sessionConfirmed) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { runtime.schedule() }
+    com.oddward.app.offline.OfflineHost(runtime, uid) { OddwardContent(model, discovery, search) }
+}
+
+@Composable
+private fun OddwardContent(model: AccountViewModel = viewModel(factory = AccountViewModel.factory(LocalContext.current)),
+    discovery: DiscoveryViewModel = viewModel(factory = DiscoveryViewModel.factory(LocalContext.current)),
+    search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current))) {
+    val context = LocalContext.current
     val settings = remember(context) { LocalDiscoverySettings(context) }
     var routes by rememberSaveable { mutableStateOf(listOf(if (settings.introSeen()) EntryScreen.Guest.name else EntryScreen.Welcome.name)) }
     val current = EntryScreen.valueOf(routes.last())
@@ -44,7 +56,13 @@ fun OddwardApp(model: AccountViewModel = viewModel(factory = AccountViewModel.fa
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (state.stage in listOf(AccountStage.VerifyEmail, AccountStage.Ready, AccountStage.Connection)) model.refresh()
     }
-    fun signOut() { search.clear(); discovery.clear(); routes = listOf(EntryScreen.Welcome.name); model.signOut() }
+    val offline = com.oddward.app.offline.LocalOffline.current
+    var confirmSignOut by remember(state.identity?.uid) { mutableStateOf(false) }
+    fun completeSignOut() { com.oddward.app.offline.OfflineRuntime.get(context).signOut(); search.clear(); discovery.clear(); routes = listOf(EntryScreen.Welcome.name); model.signOut() }
+    fun signOut() {
+        if (offline?.state?.let { it.edits.isNotEmpty() || it.hasDraft } == true) confirmSignOut = true else completeSignOut()
+    }
+    if (confirmSignOut) com.oddward.app.offline.PendingSignOutDialog({ confirmSignOut = false }, { confirmSignOut = false; completeSignOut() })
     if (state.stage == AccountStage.Ready || (state.stage == AccountStage.Entry && current == EntryScreen.Guest)) {
         SideEffect { activity?.window?.let { WindowCompat.getInsetsController(it, it.decorView).apply {
             isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true

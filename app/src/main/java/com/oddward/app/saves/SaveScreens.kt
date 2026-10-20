@@ -16,6 +16,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.PathEffect
+import com.oddward.core.designsystem.glass.GlassSurface
+import com.oddward.app.discovery.InterestIds
+import com.oddward.app.discovery.InterestLabels
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -54,21 +63,22 @@ import kotlin.math.*
 
 private val VisitInk = lerp(C.Clay, C.Ink, .25f)
 
-@Composable fun SaveAction(place: Place, modifier: Modifier = Modifier, kind: SavedKind = SavedKind.WantToGo, compact: Boolean = false) {
+@Composable fun SaveAction(place: Place, modifier: Modifier = Modifier, kind: SavedKind = SavedKind.WantToGo, compact: Boolean = false, bare: Boolean = false) {
     val session = LocalSaves.current ?: return
     val state = session.state
     val entry = state.entries[place.id]
     LaunchedEffect(place.id, session.owner, session.confirmed) { session.model.visible(place) }
+    val queued = com.oddward.app.offline.LocalOffline.current?.state?.edits?.any { it.resource == "state:${place.id}" } == true
     val selected = entry?.matches(kind) == true
     val pending = place.id in state.pending && state.working[place.id] == kind
     val isWant = kind == SavedKind.WantToGo
     val label = stringResource(if (isWant) R.string.save_want else R.string.save_visited)
     val description = stringResource(if (selected) R.string.save_remove_action else R.string.save_add_action, label)
     val color = if (isWant) C.Moss else VisitInk
-    val background = if (compact) C.Paper.copy(alpha = .96f) else if (selected) color else C.Paper
+    val background = if (bare) Color.Transparent else if (compact) C.Paper.copy(alpha = .96f) else if (selected) color else C.Paper
     val foreground = if (selected && !compact) Color.White else color
     val touch = remember { MutableInteractionSource() }
-    val status = stringResource(if (pending) R.string.save_state_pending else if (selected) R.string.save_state_selected else R.string.save_state_unselected)
+    val status = stringResource(if (queued) R.string.offline_pending else if (pending) R.string.save_state_pending else if (selected) R.string.save_state_selected else R.string.save_state_unselected)
     val completion = state.completions["${place.id}:${kind.wire}"] ?: 0
     val ribbon = remember { Animatable(1f) }
     var seen by remember { mutableIntStateOf(completion) }
@@ -86,16 +96,16 @@ private val VisitInk = lerp(C.Clay, C.Ink, .25f)
                 }
                 drawPath(trail, foreground.copy(alpha = (1f - p) * .6f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
             }
-        }.border(1.dp, if (selected) color.copy(alpha = .3f) else C.Line, RoundedCornerShape(50))
+        }.then(if (bare) Modifier else Modifier.border(1.dp, if (selected) color.copy(alpha = .3f) else C.Line, RoundedCornerShape(50)))
         .semantics(mergeDescendants = true) { contentDescription = description; stateDescription = status; toggleableState = if (selected) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }
-        .clickable(enabled = session.editable && place.id !in state.pending, role = Role.Checkbox, interactionSource = touch, indication = null) { session.model.toggle(place, kind) }
+        .clickable(enabled = session.editable && !queued && place.id !in state.pending, role = Role.Checkbox, interactionSource = touch, indication = null) { session.model.toggle(place, kind) }
         .testTag(if (isWant) "save-${place.id}" else "visit-${place.id}")
         .padding(horizontal = if (compact) 7.dp else 11.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         SaveEmblem(selected, pending, completion, !isWant, foreground, Modifier.size(32.dp))
         if (!compact) {
             Spacer(Modifier.width(3.dp))
-            Text(if (pending) stringResource(R.string.save_saving) else if (ribbon.value < 1f) stringResource(if (isWant) R.string.save_confirmed else R.string.save_visit_confirmed) else label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontFamily = Interface, fontSize = 12.sp,
+            Text(if (queued) stringResource(R.string.offline_waiting) else if (pending) stringResource(R.string.save_saving) else if (ribbon.value < 1f) stringResource(if (isWant) R.string.save_confirmed else R.string.save_visit_confirmed) else label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontFamily = Interface, fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, color = foreground)
         }
     }
@@ -161,32 +171,43 @@ private val VisitInk = lerp(C.Clay, C.Ink, .25f)
     }
 }
 
-@Composable fun SavedContent(onPlace: (String) -> Unit, onHome: () -> Unit, onSignIn: () -> Unit, onVerify: () -> Unit) {
+@Composable fun SavedContent(onPlace: (String) -> Unit, onHome: () -> Unit, onSignIn: () -> Unit, onVerify: () -> Unit, onMap: () -> Unit) {
     val session = LocalSaves.current ?: return
     val s = session.state; val model = session.model
     val kind = s.kind
     var importing by remember { mutableStateOf(false) }
     var dating by remember { mutableStateOf<SavedEntry?>(null) }
+    var filtering by remember { mutableStateOf(false) }
     LaunchedEffect(session.owner, session.confirmed, s.pending.isEmpty(), s.importing) { if (session.confirmed && s.pending.isEmpty() && !s.importing && s.failure == null) model.refresh() }
     BackHandler(kind != null) { model.open(null) }
     val entries = if (session.owner == "guest") s.entries.values.sortedByDescending { if (kind == SavedKind.Visited) it.visited_on ?: it.updated_at else it.updated_at }
         else s.ids.mapNotNull(s.entries::get)
     val rows = entries.filter { it.matches(kind ?: SavedKind.WantToGo) }
     GlassScene(Modifier.fillMaxSize().background(C.Porcelain), background = {
-        LazyColumn(Modifier.fillMaxSize().testTag("saved-content"), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = if (kind == null) 16.dp else 78.dp, bottom = 130.dp),
+        LazyColumn(Modifier.fillMaxSize().testTag("saved-content"), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = if (kind == null) 66.dp else 78.dp, bottom = if (kind == null) 130.dp else 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Glyph(GlyphKind.Lock, Modifier.size(14.dp), C.Moss)
-                    Text(stringResource(if (session.owner == "guest") R.string.save_local_private else R.string.save_private), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Moss)
-                }
-                Spacer(Modifier.height(12.dp))
-                Heading(stringResource(when (kind) { SavedKind.WantToGo -> R.string.save_want; SavedKind.Visited -> R.string.save_visited; null -> R.string.saved_heading }), size = 30)
-                if (kind == SavedKind.Visited) Copy(stringResource(R.string.save_visit_private), Modifier.padding(top = 10.dp))
-                if (kind != null) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val count = if (kind == SavedKind.WantToGo) s.counts.want_to_go else s.counts.visited
-                    Text(pluralStringResource(R.plurals.save_count, count, count), fontFamily = Interface, fontSize = 12.sp, color = C.Muted)
-                    Text(stringResource(if (kind == SavedKind.Visited) R.string.save_newest else R.string.save_recent), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Moss)
+                if (kind == null) Text(buildAnnotatedString {
+                    append(stringResource(R.string.saved_heading_prefix))
+                    withStyle(SpanStyle(color = C.Clay, fontStyle = FontStyle.Italic)) { append(stringResource(R.string.saved_heading_day)) }
+                }, fontFamily = Editorial, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, color = C.Ink)
+                else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(44.dp).background(if (kind == SavedKind.Visited) C.ClaySoft else C.Moss, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                            Glyph(if (kind == SavedKind.Visited) GlyphKind.Check else GlyphKind.Bookmark, Modifier.size(21.dp), if (kind == SavedKind.Visited) C.Clay else C.Citron)
+                        }
+                        Heading(stringResource(if (kind == SavedKind.Visited) R.string.save_visited else R.string.save_want), size = 36)
+                    }
+                    if (kind == SavedKind.Visited) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Glyph(GlyphKind.Lock, Modifier.padding(top = 3.dp).size(13.dp), C.Muted)
+                        Copy(stringResource(R.string.save_visit_private))
+                    } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(GlyphKind.Lock, Modifier.size(13.dp), C.Muted)
+                        Text(pluralStringResource(R.plurals.save_count, s.counts.want_to_go, s.counts.want_to_go) + " · " + stringResource(R.string.saved_private_short),
+                            Modifier.weight(1f).padding(start = 5.dp), fontFamily = Interface, fontSize = 12.sp, color = C.Muted)
+                        Glyph(GlyphKind.Sort, Modifier.size(14.dp), C.Ink)
+                        Text(stringResource(R.string.save_recent), Modifier.padding(start = 4.dp), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
+                    }
                 }
             }
             if (session.owner == "guest") item {
@@ -204,16 +225,17 @@ private val VisitInk = lerp(C.Clay, C.Ink, .25f)
             }
             if (kind == null) item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SavedFolder(SavedKind.WantToGo, s.counts.want_to_go, s.entries.values.filter { it.want_to_go }.take(3), Modifier.weight(1.2f)) { model.open(SavedKind.WantToGo) }
+                    SavedFolder(SavedKind.WantToGo, s.counts.want_to_go, s.entries.values.filter { it.want_to_go }.take(3), Modifier.weight(1.25f)) { model.open(SavedKind.WantToGo) }
                     SavedFolder(SavedKind.Visited, s.counts.visited, s.entries.values.filter { it.visited }.take(1), Modifier.weight(1f)) { model.open(SavedKind.Visited) }
                 }
-                Spacer(Modifier.height(22.dp))
-                Heading(stringResource(R.string.save_recent), size = 23)
             }
             if (s.failure != null) item { SaveFeedback(onVerify) }
-            if ((s.loading || (!s.loaded && session.confirmed && s.failure == null)) && rows.isEmpty()) item { Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = C.Moss, strokeWidth = 2.dp) } }
-            if (rows.isEmpty() && s.loaded && !s.loading && s.failure == null) item { SavedEmpty(kind, onHome) }
-            items(if (kind == null) rows.take(3) else rows, key = { it.place_id }) { row ->
+            if (kind == null) {
+                item { com.oddward.app.lists.PrivateListsSection(onSignIn, onVerify) }
+            }
+            if (kind != null && (s.loading || (!s.loaded && session.confirmed && s.failure == null)) && rows.isEmpty()) item { Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = C.Moss, strokeWidth = 2.dp) } }
+            if (kind != null && rows.isEmpty() && s.loaded && !s.loading && s.failure == null) item { SavedEmpty(kind, onHome) }
+            items(if (kind == null) emptyList() else rows, key = { it.place_id }) { row ->
                 val previous = rows.getOrNull(rows.indexOf(row) - 1)
                 if (kind == SavedKind.Visited && (previous == null || month(previous.visited_on) != month(row.visited_on)))
                     Eyebrow(month(row.visited_on) ?: stringResource(R.string.save_date_missing), Modifier.padding(bottom = 12.dp), color = VisitInk)
@@ -224,7 +246,37 @@ private val VisitInk = lerp(C.Clay, C.Ink, .25f)
             if (kind == null && session.owner != "guest" && s.loaded) item { TextAction(stringResource(R.string.save_refresh), { model.refresh() }, enabled = !s.loading && session.editable && s.pending.isEmpty()) }
         }
     }, controls = {
-        if (kind != null) GlassBack({ model.open(null) }, Modifier.padding(start = 22.dp, top = 12.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (kind == null) PrivateLabel(stringResource(if (session.owner == "guest") R.string.save_local_private else R.string.save_private))
+            else GlassBack({ model.open(null) })
+            Spacer(Modifier.weight(1f))
+            if (kind == null) {
+                com.oddward.app.offline.LocalOffline.current?.let { offline -> if (offline.state.ready)
+                    GlassIcon(stringResource(R.string.offline_manage), GlyphKind.Download, offline.manage) }
+                GlassIcon(stringResource(R.string.saved_show), GlyphKind.Filter, { filtering = !filtering })
+            } else if (kind == SavedKind.WantToGo) GlassSurface {
+                Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.background(C.Paper.copy(alpha = .8f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(GlyphKind.List, Modifier.size(15.dp), C.Moss)
+                        Text(stringResource(R.string.saved_list), Modifier.padding(start = 4.dp), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
+                    }
+                    Row(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onMap).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(GlyphKind.Map, Modifier.size(15.dp), C.Muted)
+                        Text(stringResource(R.string.nav_map), Modifier.padding(start = 4.dp), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Muted)
+                    }
+                }
+            } else {
+                Glyph(GlyphKind.Sort, Modifier.size(14.dp), C.Ink)
+                Text(stringResource(R.string.save_newest), Modifier.padding(start = 5.dp), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
+            }
+        }
+        if (filtering && kind == null) {
+            Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { filtering = false })
+            GlassSelect(stringResource(R.string.saved_show), stringResource(R.string.saved_show), listOf(
+                GlassSelectOption("all", stringResource(R.string.saved_everything)), GlassSelectOption("want", stringResource(R.string.save_want)), GlassSelectOption("visited", stringResource(R.string.save_visited))),
+                "all", true, { filtering = false }, { filtering = false; model.open(if (it == "want") SavedKind.WantToGo else if (it == "visited") SavedKind.Visited else null) },
+                Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 20.dp), icon = GlyphKind.Filter)
+        }
     })
     if (importing) AlertDialog(onDismissRequest = { importing = false }, containerColor = C.Porcelain,
         title = { Heading(stringResource(R.string.save_import_title), size = 24) }, text = { Copy(stringResource(R.string.save_import_confirm)) },
@@ -236,39 +288,52 @@ private val VisitInk = lerp(C.Clay, C.Ink, .25f)
 private fun month(date: String?): String? = date?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.getDefault())) }.getOrNull() }
 @Composable private fun SavedFolder(kind: SavedKind, count: Int, rows: List<SavedEntry>, modifier: Modifier, onClick: () -> Unit) {
     val want = kind == SavedKind.WantToGo
-    val bg = if (want) C.Moss else C.Clay.copy(alpha = .13f)
     val fg = if (want) Color.White else C.Ink
-    Box(modifier.height(192.dp).clip(RoundedCornerShape(26.dp)).background(bg).clickable(role = Role.Button, onClick = onClick).padding(16.dp)) {
-        Column {
-            Glyph(if (want) GlyphKind.Bookmark else GlyphKind.Check, color = if (want) C.Citron else C.Clay)
-            Text(stringResource(if (want) R.string.save_want else R.string.save_visited), Modifier.padding(top = 8.dp), fontFamily = Editorial, fontSize = 22.sp, color = fg)
-            Text(pluralStringResource(R.plurals.save_count, count, count), Modifier.padding(top = 5.dp), fontFamily = Interface, fontSize = 12.sp, color = fg.copy(alpha = .8f))
+    Box(modifier.height(200.dp).clip(RoundedCornerShape(26.dp)).background(if (want) C.Moss else C.ClaySoft)
+        .clickable(role = Role.Button, onClick = onClick)) {
+        Column(Modifier.padding(16.dp)) {
+            Glyph(if (want) GlyphKind.Bookmark else GlyphKind.Check, Modifier.size(22.dp), if (want) C.Citron else C.Clay)
+            Text(stringResource(if (want) R.string.save_want else R.string.save_visited), Modifier.padding(top = 10.dp), fontFamily = Editorial, fontSize = 24.sp, lineHeight = 26.sp, color = fg)
+            Text(pluralStringResource(R.plurals.save_count, count, count), Modifier.padding(top = 5.dp), fontFamily = Interface, fontSize = 12.sp, color = if (want) Color.White.copy(alpha = .8f) else C.Muted)
         }
-        Row(Modifier.align(Alignment.BottomEnd).offset(x = 7.dp, y = 13.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            rows.forEach { row -> row.place?.let { PlaceArtwork(it, Modifier.width(if (want) 45.dp else 88.dp).height(68.dp).clip(RoundedCornerShape(12.dp)), showBadge = false) } }
-        }
-        if (rows.isEmpty()) Canvas(Modifier.align(Alignment.BottomEnd).size(70.dp)) {
+        if (want) Row(Modifier.align(Alignment.BottomEnd).offset(x = 18.dp, y = 14.dp).rotate(-8f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEach { row -> row.place?.let { PlaceArtwork(it, Modifier.size(64.dp, 92.dp).clip(RoundedCornerShape(14.dp)).border(2.dp, C.Moss, RoundedCornerShape(14.dp)), showBadge = false) } }
+        } else rows.firstOrNull()?.place?.let { PlaceArtwork(it, Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().height(84.dp).clip(RoundedCornerShape(16.dp)), showBadge = false) }
+        if (rows.isEmpty()) Canvas(Modifier.align(Alignment.BottomEnd).padding(16.dp).size(70.dp)) {
             drawCircle(fg.copy(alpha = .06f), size.width * .45f); drawCircle(fg.copy(alpha = .12f), size.width * .3f, style = Stroke(1.5.dp.toPx()))
         }
     }
 }
 @Composable private fun SavedRow(row: SavedEntry, kind: SavedKind, pending: Boolean, editable: Boolean, open: () -> Unit, remove: () -> Unit, date: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Paper).border(1.dp, C.Line, RoundedCornerShape(24.dp)).padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        row.place?.let { place -> PlaceArtwork(place, Modifier.width(82.dp).height(100.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = open), showBadge = false) }
+    val visited = kind == SavedKind.Visited
+    Row(Modifier.fillMaxWidth().then(if (visited) Modifier.drawBehind {
+        val x = 4.dp.toPx()
+        drawLine(C.Clay.copy(alpha = .5f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+        drawCircle(C.Porcelain, 6.dp.toPx(), Offset(x, 28.dp.toPx())); drawCircle(C.Clay, 4.dp.toPx(), Offset(x, 28.dp.toPx()))
+    }.padding(start = 20.dp) else Modifier)) {
+      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (visited) 22.dp else 24.dp)).background(C.Paper)
+        .border(1.dp, C.Line, RoundedCornerShape(24.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        row.place?.let { place -> PlaceArtwork(place, Modifier.size(if (visited) 80.dp else 100.dp, if (visited) 90.dp else 112.dp)
+            .clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = open), showBadge = false) }
             ?: Box(Modifier.size(64.dp).background(C.Porcelain, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Glyph(GlyphKind.Lock, color = C.Muted) }
-        Column(Modifier.weight(1f)) {
-            Text(row.place?.title ?: stringResource(R.string.save_unavailable), Modifier.clickable(enabled = row.place != null, role = Role.Button, onClick = open).padding(vertical = 6.dp),
-                fontFamily = Editorial, fontSize = 18.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, color = C.Ink)
-            row.place?.let { Text(it.locality_name, fontFamily = Interface, fontSize = 12.sp, color = C.Muted) }
-                ?: Copy(stringResource(R.string.save_unavailable_body))
-            if (kind == SavedKind.Visited) TextAction(row.visited_on?.let { LocalDate.parse(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
-                ?: stringResource(R.string.save_add_date), date, enabled = editable && !pending, color = VisitInk, fontSize = 12.sp)
+        Column(Modifier.weight(1f).padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (visited) Text(row.visited_on?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("EEE d", java.util.Locale.getDefault())) }.getOrNull() } ?: stringResource(R.string.save_add_date),
+                Modifier.clip(RoundedCornerShape(50)).background(C.ClaySoft).clickable(enabled = editable && !pending, onClick = date).padding(horizontal = 8.dp, vertical = 4.dp), fontFamily = Interface, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.Clay)
+            else row.place?.let { Eyebrow(stringResource(InterestLabels[InterestIds.indexOf(it.category).coerceAtLeast(0)])) }
+            Text(row.place?.title ?: stringResource(R.string.save_unavailable), Modifier.clickable(enabled = row.place != null, role = Role.Button, onClick = open).padding(vertical = 2.dp),
+                fontFamily = if (visited) Interface else Editorial, fontWeight = if (visited) FontWeight.Bold else FontWeight.Medium,
+                fontSize = if (visited) 15.sp else 18.sp, lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, color = C.Ink)
+            row.place?.let {
+                Text(it.locality_name, fontFamily = Interface, fontSize = 12.sp, color = C.Muted)
+                if (!visited && it.access_note.isNotBlank()) Text(it.access_note, fontFamily = Interface, fontSize = 12.sp, lineHeight = 16.sp, color = C.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            } ?: Copy(stringResource(R.string.save_unavailable_body))
         }
         val removeLabel = stringResource(R.string.save_remove_record, row.place?.title ?: stringResource(R.string.save_unavailable))
-        IconButton(remove, enabled = editable && !pending, modifier = Modifier.semantics { contentDescription = removeLabel }) {
-            if (pending) Text("…", color = C.Moss) else Glyph(if (kind == SavedKind.WantToGo) GlyphKind.Bookmark else GlyphKind.Check, Modifier.size(20.dp), C.Moss)
+        Box(Modifier.size(32.dp, 48.dp).clip(RoundedCornerShape(50)).clickable(enabled = editable && !pending, role = Role.Button, onClick = remove)
+            .semantics { contentDescription = removeLabel }, contentAlignment = Alignment.TopCenter) {
+            if (pending) Text("…", color = C.Moss) else Glyph(if (visited) GlyphKind.Check else GlyphKind.Bookmark, Modifier.padding(top = 5.dp).size(19.dp), if (visited) C.Clay else C.Moss)
         }
+      }
     }
 }
 @Composable private fun SavedEmpty(kind: SavedKind?, onHome: () -> Unit) {
@@ -288,7 +353,7 @@ private fun month(date: String?): String? = date?.let { runCatching { LocalDate.
             SaveFailure.Session -> R.string.save_check_session; SaveFailure.Network -> R.string.save_offline
             SaveFailure.Conflict -> R.string.save_conflict; SaveFailure.Missing -> R.string.save_missing
             SaveFailure.InvalidDate -> R.string.save_date_invalid; SaveFailure.Limited -> R.string.save_limited
-            SaveFailure.Full -> R.string.save_full; SaveFailure.Storage -> R.string.save_storage; else -> R.string.save_failed
+            SaveFailure.Pending -> R.string.offline_pending_error; SaveFailure.Full -> R.string.save_full; SaveFailure.Storage -> R.string.save_storage; else -> R.string.save_failed
         }), color = C.Ink)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TextAction(if (session.state.retrySeconds > 0) stringResource(R.string.search_retry_seconds, session.state.retrySeconds) else stringResource(R.string.retry),

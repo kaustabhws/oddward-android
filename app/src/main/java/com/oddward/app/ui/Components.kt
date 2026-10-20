@@ -1,5 +1,11 @@
 package com.oddward.app.ui
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,14 +24,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -42,6 +52,31 @@ import com.oddward.core.designsystem.Interface
 import com.oddward.core.designsystem.OddwardColors as C
 import com.oddward.core.designsystem.R as DesignR
 import com.oddward.core.designsystem.glass.GlassSurface
+
+@Composable fun GlassIcon(label: String, icon: GlyphKind, onClick: () -> Unit, modifier: Modifier = Modifier,
+    dark: Boolean = false, enabled: Boolean = true, rotating: Boolean = false) {
+    val rotation = if (rotating && ValueAnimator.areAnimatorsEnabled()) {
+        val spin = rememberInfiniteTransition(label = "sync rotation")
+        spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "sync angle")
+    } else null
+    Box(modifier.size(48.dp).clip(RoundedCornerShape(50)).clickable(enabled = enabled, role = Role.Button,
+        interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .semantics { contentDescription = label; if (!enabled) disabled(); if (rotating) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, contentAlignment = Alignment.Center) {
+        GlassSurface(Modifier.size(42.dp).clearAndSetSemantics {}, dark = dark, onClick = if (enabled) onClick else null) {
+            Glyph(icon, Modifier.size(19.dp).graphicsLayer { rotationZ = rotation?.value ?: 0f }, if (dark) Color.White else C.Moss)
+        }
+    }
+}
+
+@Composable fun PrivateLabel(text: String, modifier: Modifier = Modifier, dark: Boolean = false) {
+    GlassSurface(modifier, dark = dark) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Glyph(GlyphKind.Lock, Modifier.size(13.dp), if (dark) Color.White else C.Moss)
+            Text(text, fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dark) Color.White else C.Ink)
+        }
+    }
+}
 
 @Composable
 fun Photo(@DrawableRes image: Int, modifier: Modifier = Modifier, description: String? = null) {

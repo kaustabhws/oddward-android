@@ -68,3 +68,9 @@ The `oddward.internalTesting` flag defaults to false. Opting in is restricted at
 
 
 Map distance now starts at 5 km. Map area explicitly removes the radius while retaining visible-viewport bounds. This preference is in the in-memory map session and resets to its default for a new session/account.
+
+## Offline source (0.7.0)
+
+Gradle resolves pinned Room 2.8.4, WorkManager 2.12.0 and KSP 2.3.9. The first JVM persistence tests also download Robolectric's API 28 test runtime. Room schema snapshots under `app/schemas/` are source artifacts: keep them for future migrations; do not enable destructive migration fallback. App-private Room/WorkManager databases and offline media are runtime data, excluded from backup and Git. There is no additional environment variable or encryption-key file to configure.
+
+Use a matching logged-in account, create/download a list while connected, then verify airplane mode and restart before relying on offline travel content. Pending/review state is visible in Downloads & sync. Removing a device download preserves its cloud list. No basemap tiles are included. Android source publication is a separate explicit founder action.

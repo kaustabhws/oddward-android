@@ -225,15 +225,27 @@ import kotlin.math.roundToInt
         dock()
         AnimatedVisibility(s.selected != null && !s.list, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = bottomGap + 24.dp), enter = fadeIn(), exit = fadeOut()) {
             s.selected?.let { place ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Paper).clickable(role = Role.Button) { onPlace(place.id) }.padding(12.dp),
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.Paper).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PlaceArtwork(place, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Eyebrow(place.locality_name)
-                        Text(place.title, fontFamily = Editorial, fontSize = 18.sp, color = C.Ink)
+                    PlaceArtwork(place, Modifier.size(92.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onPlace(place.id) }, showBadge = false)
+                    Column(Modifier.weight(1f).clickable(role = Role.Button) { onPlace(place.id) }.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Eyebrow(stringResource(InterestLabels[InterestIds.indexOf(place.category).coerceAtLeast(0)]))
+                        Text(place.title, fontFamily = Editorial, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = C.Ink)
                         MapDistance(s.position, place.location)
+                        val facts = listOfNotNull(place.duration_minutes?.let { stringResource(R.string.search_visit_minutes, it) },
+                            place.fee_category?.let { stringResource(if (it == "free") R.string.search_free else R.string.search_paid) })
+                        Text(facts.joinToString(" · ").ifBlank { place.locality_name }, fontFamily = Interface, fontSize = 12.sp, color = C.Muted)
                     }
-                    com.oddward.app.saves.SaveAction(place, compact = true)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                        com.oddward.app.saves.SaveAction(place, compact = true, bare = true)
+                        val openLabel = stringResource(R.string.map_open_place, place.title)
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button) { onPlace(place.id) }
+                            .semantics { contentDescription = openLabel }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).background(C.Ink, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                Glyph(GlyphKind.Back, Modifier.size(17.dp).rotate(180f), Color.White)
+                            }
+                        }
+                    }
                 }
             }
         }

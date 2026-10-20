@@ -9,6 +9,12 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 
 [libraries]
+room-runtime = { module = "androidx.room:room-runtime", version = "2.8.4" }
+room-ktx = { module = "androidx.room:room-ktx", version = "2.8.4" }
+room-compiler = { module = "androidx.room:room-compiler", version = "2.8.4" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version = "2.12.0" }
+room-testing = { module = "androidx.room:room-testing", version = "2.8.4" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.16.1" }
 play-location = { module = "com.google.android.gms:play-services-location", version = "21.3.0" }
 mapbox-compose = { module = "com.mapbox.extension:maps-compose-ndk27", version = "11.33.0" }
 mapbox-maps = { module = "com.mapbox.maps:android-ndk27", version = "11.33.0" }
@@ -45,6 +51,7 @@ compose-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", versi
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
 
 [plugins]
+ksp = { id = "com.google.devtools.ksp", version = "2.3.9" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

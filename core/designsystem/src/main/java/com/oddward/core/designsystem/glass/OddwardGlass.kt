@@ -53,8 +53,10 @@ import kotlin.math.tanh
 object OddwardGlassMaterial {
     const val BlurDp = 3f
     const val Vibrancy = 2f
-    const val LensHeightDp = 0.60f * 48f
-    const val LensAmountDp = 0.69f * 48f
+    const val LensHeightRatio = .60f
+    const val LensAmountRatio = .69f
+    const val LensHeightDp = LensHeightRatio * 48f
+    const val LensAmountDp = LensAmountRatio * 48f
     const val HighlightAlpha = 0.55f
     const val CaptureScale = 0.30f
     const val LightBaseAlpha = 0.40f
@@ -83,7 +85,7 @@ fun GlassScene(
     }
 }
 
-/** Shape and dark/light tint may vary; depth, blur, refraction and highlights never do. */
+/** Shared dock/accessory material: fixed optical dimensions, highlight and neutral surface tint. */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,

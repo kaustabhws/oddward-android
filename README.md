@@ -1,12 +1,45 @@
 # Oddward Android
 
+## Current debug 0.7.2 (code 31) — corrected popover build
+
+The initial 0.7.2 footprint-scaled lens produced circular outlines and rainbow fringing in the founder’s screenshots. That experimental path is removed. Popovers now use the same fixed 3 dp blur / 28.8 dp lens height / 33.12 dp amount as the main dock, with no depth/dispersion branch or panel-size scaling. They share the neutral dock wash; the selected option has a bounded glass capsule with the existing neutral selected tint. Storage capacity uses a plain neutral selection/checkmark within the outer glass to avoid a second lens outline; other selectors retain their accepted appearance. Convx, all imported renderer files and dock interaction are unchanged. Home/Saved typography and sync feedback from 0.7.2 remain. **Version name and code are unchanged** at the founder’s request.
+
+**167 JVM tests pass**, lint **0 errors / 59 warnings**; device tests, including a new neutral-backdrop RGB-fringe regression, compile but were not run. Static/contract/asset checks and all 30 glass hashes pass. APK signature and 16 KB alignment pass. APK: `app/build/outputs/apk/debug/app-debug.apk` (**129,415,072 bytes**), SHA-256 `3b6b54fd2dec0ee2abcafb7fae4bf0b0ca8e28ac1787ada15bec0d2188ca498f`. No installation/opening, Android commit/push, or backend changes. On-device GPU visual verification remains pending. [Correction record](../docs/28-design-restoration.md).
+
+## Previous debug 0.7.1 (code 30) — design restoration
+
+Restores the approved FlowB Map selected-place preview and FlowC Saved, Want to go, Visited, private-list detail and create-list layouts: larger imagery, glass privacy/actions, clay italic editorial accents, tilted covers, visit timeline, list collage and numbered notes. The detail heart opens the owner-only private-list chooser. The approved floating solid Directions button, split glass dock and 5 km default remain. Downloads & sync now follows the same typography, cards and glass controls; device storage uses the same reusable anchored spring selector as map distance. No backend changes were needed. Android remains local and uncommitted.
+
+All **163 JVM tests** pass, including local Compose selector/draft/Saved journeys. Lint: **0 errors, 58 warnings**; device tests compile; static checks and all 30 imported renderer/Convx source hashes pass. Debug APK signature and 16 KB alignment pass. APK: `app/build/outputs/apk/debug/app-debug.apk` (**128,627,002 bytes**), SHA-256 `19a4f620e81e94ded5442214b99bc35db43eabbfbc04e44178b88d0aca8d6dc0`. No installation or data clearing. Physical-device visual fidelity, shader motion, TalkBack and large-font review remain pending. [Restoration record](../docs/28-design-restoration.md).
+
+
 Standalone Android repository: [clone and configure a new laptop](SETUP.md). Source, Gradle wrapper, assets, glass implementation and public contract fixtures are included. Firebase configuration, signing keys, local settings and build outputs are ignored. Links beginning with `../` below refer to the original multi-project workspace; they are not needed to build this repository.
 
 Approved visual reference: `../android-app-design/` (approximately 95% fidelity, with minor alignment corrections). Glass rendering/interaction comes specifically from `../Convx/`, not the reference's basic CSS effect. See [design and liquid-glass source note](../docs/21-design-and-liquid-glass.md) for exact files and the glass-only reuse boundary.
 
 Implementation home for the Kotlin + Jetpack Compose application. The visual system is custom Oddward editorial design with liquid-glass navigation/controls, as specified in [the root design prompt](../DESIGN_PROMPT.md). Material components may supply implementation primitives without dictating the visual identity.
 
-## Current source 0.5.0 (code 27)
+## Current source 0.7.0 (code 29)
+
+Milestone 9 adds owner/backend/project-bound Room records, durable outbox/drafts and WorkManager sync. Saves and list edits update after a device transaction, show pending status and retry the same UUID/base version. Conflicts preserve intent for explicit review. One outstanding edit per place/list is the current bound; other resources can queue. Guest imports still await actual server acknowledgement before deleting guest records. Signing out warns before discarding unsynced edits/drafts. No tokens/passwords are copied into Room, and backup/transfer stays disabled.
+
+Private list downloads offer an estimated size, unmetered/any-network choice, progress, per-place resume checkpoints, removal and 100/200/500 MB limits (200 MB default). They include published stories/public points and one approved cover per place; they exclude basemap tiles. Copies expire after 30 days and recheck publication on reconnect. The current seed uses bundled illustrations, so real photo-transfer performance remains unverified. Public browse has a separate bounded cache. Offline data is not a substitute for server authorization; rejected sessions/account changes clear private data/work.
+
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. **160 JVM tests pass; zero lint errors / 54 warnings; device tests compile.** Signature and 16 KB alignment pass. Size: **129,755,145 bytes**; SHA-256 `dac107396a16001ac6e8e2d8df15644de869766e4d1283f6c9541cbb083f5e98`. Final checks, hash, deployment and remaining device gates are recorded in [milestone 9 delivery](../docs/27-milestone-9-offline-sync.md). Backend `f1bed54` is pushed/deployed; migration 0010 is applied. No new key/service is needed. **Android milestone 8/9 edits remain local and uncommitted**. No release build/install/launch or data clearing was performed.
+
+## Previous source 0.6.0 (code 28)
+
+Milestone 8 connects custom private lists and notes to the live API: create/rename/delete lists; add places from detail or catalogue search; remove/reorder members; edit or clear per-item private notes. The Saved hub, cover preview, numbered list detail and pinned editors follow the approved FlowC design with the app's compact typography and existing glass controls. Reorder supports long-press drag plus accessible up/down actions. General Saved-screen and milestone 7 confirmation-animation polish remains deferred.
+
+Private screens require a confirmed session. Owner changes or rejected sessions clear notes, drafts and responses. Lost responses preserve one immutable retry operation and make the editor read-only; explicit exit reloads the server state. A stale edit keeps its draft, displays the latest saved text/order and requires explicit review before applying it. List deletion removes only membership/notes, preserving independent Want to go/Visited and catalogue records. Hidden places retain private notes and removal controls with no withdrawn public metadata.
+
+Titles are limited to 40 Unicode code points; notes to 2,000. Limits are 50 active lists, 500 lifetime list IDs including deletion tombstones and 200 places per list. Existing account quotas still apply. Private list data/drafts are held in owner-bound memory, not backed up or logged; unsaved drafts do not survive process death. Persistent offline storage and durable mutations are milestone 9. There are no uploads or new credentials/services to configure.
+
+All **136 debug JVM tests pass**; lint has **zero errors / 46 existing warnings**; device tests compile. Static source/resources/contracts and all 30 glass/Convx hashes pass. Debug assembly, signature and 16 KB ZIP alignment pass. Only debug/test APKs were generated; previous APK outputs were removed first. The debug APK is `app/build/outputs/apk/debug/app-debug.apk` (**127,813,861 bytes**), SHA-256 `92e0a7828666f7e420ba785bcfc44a86b03bbfb85a150f592eed43d6d19252ef`. Signing fingerprints are unchanged. No install, launch, clear-data or production build was performed.
+
+Backend `51f115a` is pushed and deployed with migration 0009. **Android changes are local and uncommitted**, as requested. Device GPU/frame timing, keyboard/TalkBack/large-font layouts and a real signed-in two-device round trip remain unverified. [Full verification and release limitations](../docs/26-milestone-8-private-lists.md).
+
+## Previous source 0.5.0 (code 27)
 
 Milestone 7 adds Want to go, independent Visited records with optional date-only dates, private Saved folders/history, per-card and detail actions, and a custom Compose bookmark-fold/stamp/ribbon confirmation. Pending states do not celebrate until server/disk confirmation. Errors roll back the visible choice and preserve the operation ID for safe retry; conflicts load the current server state.
 

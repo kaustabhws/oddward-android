@@ -55,4 +55,10 @@
     <string name="save_state_selected">Selected</string>
     <string name="save_state_unselected">Not selected</string>
     <string name="save_remove_record">Remove %1$s</string>
+    <string name="saved_heading_prefix">"For another "</string>
+    <string name="saved_heading_day">day</string>
+    <string name="saved_private_short">private</string>
+    <string name="saved_show">Show saved</string>
+    <string name="saved_everything">Everything</string>
+    <string name="saved_list">List</string>
 </resources>

@@ -38,50 +38,12 @@ import com.oddward.core.designsystem.glass.OddwardGlassMaterial
 
 @Composable internal fun MapDistanceSelector(range: Int?, expanded: Boolean, toggle: () -> Unit, select: (Int?) -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true) {
-    // One spring drives the shell and crossfade; option text is laid out once at its final width.
-    val motion = remember { Animatable(0f) }
-    LaunchedEffect(expanded) { motion.animateTo(if (expanded) 1f else 0f, spring(dampingRatio = .86f, stiffness = 450f)) }
-    val p = motion.value.coerceIn(0f, 1f)
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier.widthIn(max = 224.dp)) {
-        val rowHeight = with(density) { 18.sp.toDp() + 24.dp }.coerceAtLeast(48.dp)
-        val titleHeight = with(density) { 28.sp.toDp() + 20.dp }.coerceAtLeast(52.dp)
-        val fullHeight = (titleHeight + rowHeight * 6 + 16.dp).coerceAtMost(maxHeight)
-        val width = 120.dp + 104.dp * p
-        val height = 36.dp + (fullHeight - 36.dp) * p
-        GlassSurface(Modifier.width(width).height(height).testTag("map-distance"), onClick = if (!expanded) toggle else null,
-            wash = OddwardGlassMaterial.SelectionWashAlpha, cornerRadius = 18.dp + 10.dp * p) {
-            if (p < 1f) Row(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - p * 4).coerceAtLeast(0f) }
-                .then(if (expanded) Modifier.clearAndSetSemantics {} else Modifier),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Glyph(GlyphKind.Locate, Modifier.size(15.dp), C.Moss)
-                Spacer(Modifier.width(5.dp))
-                Text(range?.let { stringResource(R.string.map_radius_short, it) } ?: stringResource(R.string.map_radius_all),
-                    fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
-            }
-            if (p > 0f) Column(Modifier.align(Alignment.TopEnd).requiredSize(224.dp, fullHeight)
-                .graphicsLayer { alpha = ((p - .15f) / .85f).coerceIn(0f, 1f); scaleX = .92f + .08f * p; scaleY = .92f + .08f * p; transformOrigin = TransformOrigin(1f, 0f) }
-                .then(if (!expanded) Modifier.clearAndSetSemantics {} else Modifier.semantics { paneTitle = "Distance" })
-                .verticalScroll(rememberScrollState()).padding(8.dp)) {
-                Column(Modifier.fillMaxWidth().heightIn(min = titleHeight), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center) {
-                    Text(stringResource(R.string.map_radius_hint), fontFamily = Interface, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = C.Muted)
-                    Text(stringResource(R.string.map_view_scope), fontFamily = Interface, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = C.Muted)
-                }
-                listOf(null, 2, 5, 10, 25, 50).forEach { value ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(20.dp))
-                        .background(if (range == value) C.Moss.copy(alpha = .10f) else C.Paper.copy(alpha = .38f))
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled && expanded, role = Role.RadioButton) { select(value) }
-                        .heightIn(min = rowHeight - 4.dp).padding(horizontal = 14.dp).semantics { selected = range == value },
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(value?.let { stringResource(R.string.map_radius_short, it) } ?: stringResource(R.string.map_radius_all), Modifier.weight(1f),
-                            fontFamily = Interface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.Ink)
-                        if (range == value) Glyph(GlyphKind.Check, Modifier.size(16.dp), C.Moss)
-                    }
-                }
-            }
-        }
+    val options = listOf(null, 2, 5, 10, 25, 50).map { value ->
+        GlassSelectOption(value?.toString() ?: "all", value?.let { stringResource(R.string.map_radius_short, it) } ?: stringResource(R.string.map_radius_all))
     }
+    GlassSelect(range?.let { stringResource(R.string.map_radius_short, it) } ?: stringResource(R.string.map_radius_all),
+        stringResource(R.string.map_radius_hint), options, range?.toString() ?: "all", expanded, toggle,
+        { select(it.toIntOrNull()) }, modifier, subtitle = stringResource(R.string.map_view_scope), enabled = enabled, tag = "map-distance")
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

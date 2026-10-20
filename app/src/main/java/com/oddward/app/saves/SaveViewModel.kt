@@ -82,6 +82,19 @@ class SaveViewModel(private val api: SaveApi = UnavailableSaves, private val gue
         state = state.copy(kind = kind, ids = emptyList(), cursor = null, loading = false, loaded = state.owner == "guest", failure = null)
         if (state.owner != "guest" && state.confirmed) refresh()
     }
+    fun localChanged() {
+        val cached = api as? com.oddward.app.offline.CachedSaves ?: return
+        val owner = state.owner ?: return
+        if (owner == "guest" || !state.confirmed || state.pending.isNotEmpty() || state.importing) return
+        val turn = generation
+        viewModelScope.launch { try {
+            val rows = cached.snapshot(owner)
+            if (turn == generation && state.pending.isEmpty()) {
+                state = state.copy(entries = rows.associateBy { it.place_id }, known = rows.map { it.place_id }.toSet(), counts = count(rows))
+                refresh()
+            }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { if (turn == generation) fail(e) } }
+    }
     fun refresh(more: Boolean = false) {
         val owner = state.owner ?: return
         if (owner == "guest" || !state.confirmed || state.loading || state.pending.isNotEmpty() || state.importing || state.retrySeconds > 0) return
@@ -145,6 +158,7 @@ class SaveViewModel(private val api: SaveApi = UnavailableSaves, private val gue
             try {
                 initial?.join()
                 if (turn != generation) return@launch
+                if (owner != "guest") (api as? com.oddward.app.offline.CachedSaves)?.remember(owner, place)
                 val before = retry?.before ?: if (owner == "guest" || id in state.known)
                     state.entries[id] ?: SavedEntry(id, place = place) else api.get(owner, id).entry(place)
                 if (turn != generation) return@launch
@@ -202,13 +216,17 @@ class SaveViewModel(private val api: SaveApi = UnavailableSaves, private val gue
         importJob = viewModelScope.launch {
             var completed = false
             try {
+                val cached = api as? com.oddward.app.offline.CachedSaves
+                if (cached?.pending(owner) == true) throw SaveException(SaveFailure.Pending)
+                val importApi = cached?.confirmedApi ?: api
                 for (local in guests.read()) {
-                    val remote = api.get(owner, local.place_id)
+                    val remote = importApi.get(owner, local.place_id)
                     val patch = SavePatch(want_to_go = local.want_to_go || remote.want_to_go, visited = local.visited || remote.visited,
                         visited_on = remote.visited_on ?: local.visited_on)
                     // Set operations can safely repeat after a process restart; OR preserves existing account choices.
-                    val row = api.update(owner, local.place_id, remote.version, UUID.randomUUID().toString(), patch)
+                    val row = importApi.update(owner, local.place_id, remote.version, UUID.randomUUID().toString(), patch)
                     if (turn != generation) return@launch
+                    cached?.imported(owner, row.entry(local.place))
                     guestLock.withLock { val remaining = guests.read().filterNot { it.place_id == local.place_id }; guests.write(remaining); state = state.copy(guestCount = remaining.size) }
                     put(row.entry(local.place))
                 }
@@ -222,7 +240,7 @@ class SaveViewModel(private val api: SaveApi = UnavailableSaves, private val gue
         fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val app = context.applicationContext
-                return SaveViewModel(RemoteSaveApi.create(BuildConfig.API_BASE_URL, FirebaseGateway.create(app)), LocalGuestSaves(app)) as T
+                return SaveViewModel(com.oddward.app.offline.OfflineRuntime.get(app).saves, LocalGuestSaves(app)) as T
             }
         }
     }

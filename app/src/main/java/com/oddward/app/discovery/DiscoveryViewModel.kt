@@ -195,7 +195,7 @@ class DiscoveryViewModel(private val api: DiscoveryApi, private val settings: Di
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                DiscoveryViewModel(RemoteDiscoveryApi.create(BuildConfig.API_BASE_URL), LocalDiscoverySettings(context)) as T
+                DiscoveryViewModel(com.oddward.app.offline.OfflineRuntime.get(context).discovery, LocalDiscoverySettings(context)) as T
         }
     }
 }

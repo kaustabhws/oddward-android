@@ -24,13 +24,15 @@ object OddwardColors {
     val MossSoft = Color(0xFFE3EBE5)
     val Citron = Color(0xFFD8F26A)
     val Clay = Color(0xFFB4735A)
+    val ClaySoft = Color(0xFFF3E6DF)
 }
 
+@OptIn(ExperimentalTextApi::class)
 val Editorial = FontFamily(
-    Font(R.font.fraunces, FontWeight.Normal),
-    Font(R.font.fraunces, FontWeight.Medium),
-    Font(R.font.fraunces, FontWeight.SemiBold),
-    Font(R.font.fraunces_italic, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.fraunces, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.Setting("SOFT", 40f))),
+    Font(R.font.fraunces, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.Setting("SOFT", 40f))),
+    Font(R.font.fraunces, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.Setting("SOFT", 40f))),
+    Font(R.font.fraunces_italic, FontWeight.Medium, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.Setting("SOFT", 80f), FontVariation.Setting("WONK", 1f))),
 )
 @OptIn(ExperimentalTextApi::class)
 val Interface = FontFamily(

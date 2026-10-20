@@ -308,4 +308,8 @@
     <string name="map_credits">© Mapbox · © OpenStreetMap</string>
     <string name="map_credits_action">Map credits and privacy choices</string>
     <string name="map_link_failed">No app could open this link.</string>
+    <string name="map_open_place">Read %1$s</string>
+    <string name="home_title_prefix">"Take the "</string>
+    <string name="home_title_accent">unusual</string>
+    <string name="home_title_suffix">" way."</string>
 </resources>

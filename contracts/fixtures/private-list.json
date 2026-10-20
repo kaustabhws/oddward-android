@@ -1,0 +1,45 @@
+{
+  "id": "8cc00000-0000-4000-8000-000000000001",
+  "title": "Saturday, slowly",
+  "version": 3,
+  "created_at": "2026-10-20T00:00:00Z",
+  "updated_at": "2026-10-20T01:00:00Z",
+  "item_count": 2,
+  "covers": [
+    {
+      "id": "8aa00000-0000-4000-8000-000000000001",
+      "title": "Navagraha Temple",
+      "summary": "A hilltop temple where nine shrines give celestial traditions a physical form.",
+      "category": "histories",
+      "locality_slug": "guwahati",
+      "locality_name": "Guwahati",
+      "images": [],
+      "rank": 100
+    }
+  ],
+  "items": [
+    {
+      "place_id": "8aa00000-0000-4000-8000-000000000001",
+      "position": 0,
+      "private_note": "Go first, before the gate gets busy.",
+      "version": 2,
+      "place": {
+        "id": "8aa00000-0000-4000-8000-000000000001",
+        "title": "Navagraha Temple",
+        "summary": "A hilltop temple where nine shrines give celestial traditions a physical form.",
+        "category": "histories",
+        "locality_slug": "guwahati",
+        "locality_name": "Guwahati",
+        "images": [],
+        "rank": 100
+      }
+    },
+    {
+      "place_id": "8aa00000-0000-4000-8000-000000000002",
+      "position": 1,
+      "private_note": "My note survives withdrawal.",
+      "version": 1,
+      "place": null
+    }
+  ]
+}

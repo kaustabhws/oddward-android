@@ -44,6 +44,7 @@ import com.oddward.app.account.AccountStage
 import com.oddward.app.account.AccountViewModel
 import com.oddward.app.ui.*
 import com.oddward.app.saves.*
+import com.oddward.app.lists.*
 import com.oddward.core.designsystem.OddwardColors as C
 import com.oddward.core.designsystem.glass.GlassScene
 
@@ -51,14 +52,27 @@ import com.oddward.core.designsystem.glass.GlassScene
     onSignOut: () -> Unit, onIntroComplete: () -> Unit,
     search: SearchViewModel = viewModel(factory = SearchViewModel.factory(LocalContext.current)),
     maps: MapViewModel = viewModel(factory = MapViewModel.factory),
-    saves: SaveViewModel = viewModel(factory = SaveViewModel.factory(LocalContext.current))) {
+    saves: SaveViewModel = viewModel(factory = SaveViewModel.factory(LocalContext.current)),
+    lists: ListViewModel = viewModel(factory = ListViewModel.factory(LocalContext.current))) {
     val a = account.state
     val uid = if (a.stage == AccountStage.Ready) a.identity?.uid else null
-    val confirmed = uid == null || a.sessionConfirmed
+    val offline = com.oddward.app.offline.LocalOffline.current
+    val confirmed = if (uid != null && offline != null) offline.state.uid == uid && offline.state.ready else uid == null || a.sessionConfirmed
     LaunchedEffect(uid, confirmed) { saves.bind(uid, confirmed) }
     DisposableEffect(saves) { onDispose { saves.clear() } }
-    CompositionLocalProvider(LocalSaves provides SaveSession(saves, uid ?: "guest", confirmed)) {
+    LaunchedEffect(uid, confirmed) { lists.bind(uid, confirmed) }
+    DisposableEffect(lists) { onDispose { lists.clear() } }
+    LaunchedEffect(offline?.state?.revision) {
+        if (offline?.state?.ready == true && uid != null) {
+            kotlinx.coroutines.delay(120)
+            saves.localChanged()
+            lists.index()
+            if (lists.state.selectedId != null && lists.state.draft == null && !lists.state.busy) lists.detail()
+        }
+    }
+    CompositionLocalProvider(LocalSaves provides SaveSession(saves, uid ?: "guest", confirmed), LocalPrivateLists provides ListSession(lists, uid, confirmed, offline?.state?.edits.orEmpty().filter { it.kind == "list" }.map { it.resource.removePrefix("list:") }.toSet())) {
         DiscoveryBody(account, model, onSignIn, onSignOut, onIntroComplete, search, maps)
+        ListOverlays(account::refresh)
     }
 }
 
@@ -169,8 +183,11 @@ import com.oddward.core.designsystem.glass.GlassScene
     }
     if (s.detailId != null) {
         BackHandler { model.closePlace() }
-        PlaceDetailScreen(s, model, account::refresh)
+        PlaceDetailScreen(s, model, account::refresh, onSignIn)
         return
+    }
+    LocalPrivateLists.current?.let { session ->
+        if (session.state.selectedId != null) { PrivateListScreen(model::showPlace, account::refresh); return }
     }
     val searching = search.state.active && search.state.owner == (owner ?: "guest") && !(searchCollection && s.collection != null)
     val mapActive = !searching && !adding && s.tab == MainTab.Map && maps.state.draft == null
@@ -206,7 +223,7 @@ import com.oddward.core.designsystem.glass.GlassScene
                         if (tab == MainTab.Home) Spacer(Modifier.height(discoveryHeaderHeight()))
                         when (tab) {
                             MainTab.Home -> HomeContent(s, model, homeList, scroll)
-                            MainTab.Saved -> SavedContent(model::showPlace, { model.select(MainTab.Home) }, onSignIn, account::refresh)
+                            MainTab.Saved -> SavedContent(model::showPlace, { model.select(MainTab.Home) }, onSignIn, account::refresh, { model.select(MainTab.Map) })
                             MainTab.You -> Column(Modifier.fillMaxSize().background(C.Porcelain).nestedScroll(scroll)
                                 .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 16.dp, bottom = 130.dp),
                                 verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -217,6 +234,7 @@ import com.oddward.core.designsystem.glass.GlassScene
                                     Copy(stringResource(if (a.busy) R.string.session_rechecking else R.string.session_cached_body))
                                     if (!a.busy) TextAction(stringResource(R.string.retry), account::refresh)
                                 }
+                                com.oddward.app.offline.OfflineSummary()
                                 val editable = !a.busy && (!signedIn || a.sessionConfirmed)
                                 SolidButton(stringResource(R.string.you_interests), model::editInterests, enabled = editable)
                                 SolidButton(stringResource(R.string.you_location), model::chooseLocation, background = C.Paper, color = C.Ink, enabled = editable)
@@ -231,7 +249,7 @@ import com.oddward.core.designsystem.glass.GlassScene
                 }
             }
         }, controls = {
-            if (!mapActive && !searching && maps.state.draft == null) dock()
+            if (!mapActive && !searching && maps.state.draft == null && (s.tab != MainTab.Saved || LocalSaves.current?.state?.kind == null)) dock()
         })
         if ((searching || (!adding && s.tab == MainTab.Home)) && !(searching && search.state.draft != null) && maps.state.draft == null)
             DiscoverySearchHeader(search, searching, searchFocus, { searchFocus = false },

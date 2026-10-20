@@ -120,7 +120,7 @@ def main():
     map_screen = (ROOT / "app/src/main/java/com/oddward/app/discovery/MapScreen.kt").read_text(encoding="utf-8")
     assert "import com.mapbox.maps.plugin.attribution.attribution" not in map_screen, "Register/access attribution explicitly in Compose maps"
     assert "Plugin.MAPBOX_ATTRIBUTION_PLUGIN_ID" not in map_screen, "Use Compose AttributionControl, not native attribution registration"
-    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"}
+    assert {p.attrib[android + "name"] for p in app_manifest.findall("uses-permission")} == {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"}
     print(f"Passed static checks: {len(sources)} Kotlin/build files, {len(xml_files)} XML files, "
           f"{len(assets)} downloaded assets, 30 verified imported glass hashes.")
     print("Convx source comparison: " + ("passed" if compare_source else "not present; bundled hashes verified"))

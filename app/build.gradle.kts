@@ -1,6 +1,7 @@
 import java.util.Properties
 
 plugins {
+    alias(libs.plugins.ksp)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
@@ -28,8 +29,8 @@ android {
         applicationId = "com.oddward.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.5.0"
+        versionCode = 31
+        versionName = "0.7.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "MAPBOX_ACCESS_TOKEN", configString("MAPBOX_ACCESS_TOKEN"))
         buildConfigField("String", "API_BASE_URL", configString("API_BASE_URL"))
@@ -54,6 +55,7 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all { it.systemProperty("oddward.contractFixtures", rootProject.file("contracts/fixtures").absolutePath) }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -65,7 +67,15 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    implementation(libs.work.runtime)
+    ksp(libs.room.compiler)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
     implementation(libs.play.location)
     implementation(libs.mapbox.compose)
     implementation(libs.mapbox.maps)
@@ -94,6 +104,7 @@ dependencies {
     implementation(libs.serialization.json)
     debugImplementation(libs.compose.tooling)
     debugImplementation(libs.compose.test.manifest)
+    testImplementation(libs.compose.test)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.mockwebserver)

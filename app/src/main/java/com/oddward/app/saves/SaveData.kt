@@ -36,7 +36,7 @@ fun PlaceState.entry(place: Place?) = SavedEntry(place_id, want_to_go, visited, 
 @Serializable data class SavedPage(val items: List<SavedEntry>, val next_cursor: String?, val counts: SaveCounts)
 @Serializable data class PlaceStates(val items: List<PlaceState>)
 @Serializable private data class StateIds(val ids: List<String>)
-enum class SaveFailure { Network, Unavailable, Session, Conflict, Missing, InvalidDate, Limited, Full, Storage }
+enum class SaveFailure { Network, Unavailable, Session, Conflict, Missing, InvalidDate, Limited, Full, Storage, Pending, Reset }
 class SaveException(val failure: SaveFailure, val retrySeconds: Int = 60) : Exception(failure.name)
 interface SaveApi {
     suspend fun batch(owner: String, ids: List<String>): List<PlaceState> = ids.map { get(owner, it) }
@@ -51,10 +51,10 @@ interface SaveService {
         @Header("If-Match") version: String, @Header("Idempotency-Key") key: String, @Body body: RequestBody): Response<ResponseBody>
     @GET("v1/me/saves") suspend fun list(@Header("Authorization") token: String, @Query("kind") kind: String, @Query("cursor") cursor: String?): Response<ResponseBody>
 }
-class RemoteSaveApi internal constructor(private val service: SaveService, private val auth: AuthGateway) : SaveApi {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+internal class OwnerRequests(private val auth: AuthGateway) {
+    private val json = Json { ignoreUnknownKeys = true }
     private fun owner(uid: String) { if (auth.current()?.uid != uid) throw SaveException(SaveFailure.Session) }
-    private suspend inline fun <reified T> read(uid: String, crossinline call: suspend (String) -> Response<ResponseBody>): T {
+    suspend fun text(uid: String, maxBytes: Long, call: suspend (String) -> Response<ResponseBody>): String {
         try {
             owner(uid)
             val token = auth.token(); owner(uid)
@@ -64,23 +64,25 @@ class RemoteSaveApi internal constructor(private val service: SaveService, priva
                 val fresh = auth.token(force = true); owner(uid); response = call("Bearer $fresh")
             }
             val text = withContext(Dispatchers.IO) { (if (response.isSuccessful) response.body() else response.errorBody())?.use {
-                if (it.source().request(262145)) throw SaveException(SaveFailure.Unavailable)
+                if (it.source().request(maxBytes + 1)) throw SaveException(SaveFailure.Unavailable)
                 it.string()
             } } ?: throw SaveException(SaveFailure.Unavailable)
             owner(uid)
             if (!response.isSuccessful) {
                 val code = runCatching { json.parseToJsonElement(text).toString() }.getOrDefault("")
                 throw SaveException(when {
-                    response.code() in listOf(401, 403) -> SaveFailure.Session
+                    response.code() in listOf(401, 403) || code.contains("ACCOUNT_NOT_FOUND") -> SaveFailure.Session
+                    code.contains("SYNC_RESET_REQUIRED") -> SaveFailure.Reset
                     response.code() == 412 -> SaveFailure.Conflict
+                    response.code() == 409 && code.contains("IDEMPOTENCY_CONFLICT") -> SaveFailure.Conflict
                     response.code() == 404 -> SaveFailure.Missing
-                    code.contains("SAVE_LIMIT") -> SaveFailure.Full
+                    (code.contains("SAVE_LIMIT") || code.contains("LIST_FULL") || code.contains("LIST_LIMIT")) -> SaveFailure.Full
                     response.code() == 429 -> SaveFailure.Limited
                     response.code() == 422 -> SaveFailure.InvalidDate
                     else -> SaveFailure.Unavailable
                 }, response.headers()["Retry-After"]?.toIntOrNull()?.coerceIn(1, 3600) ?: 60)
             }
-            return try { json.decodeFromString<T>(text) } catch (_: IllegalArgumentException) { throw SaveException(SaveFailure.Unavailable) }
+            return text
         } catch (_: IOException) { throw SaveException(SaveFailure.Network) }
         catch (e: AccountException) { throw SaveException(when (e.failure) {
             AccountFailure.InvalidSession, AccountFailure.Disabled, AccountFailure.Credentials, AccountFailure.NotVerified -> SaveFailure.Session
@@ -88,6 +90,15 @@ class RemoteSaveApi internal constructor(private val service: SaveService, priva
             AccountFailure.RateLimited -> SaveFailure.Limited
             else -> SaveFailure.Unavailable
         }) }
+    }
+}
+
+class RemoteSaveApi internal constructor(private val service: SaveService, private val auth: AuthGateway) : SaveApi {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+    private val requests = OwnerRequests(auth)
+    private suspend inline fun <reified T> read(uid: String, crossinline call: suspend (String) -> Response<ResponseBody>): T {
+        val text = requests.text(uid, 262144) { call(it) }
+        return try { json.decodeFromString<T>(text) } catch (_: IllegalArgumentException) { throw SaveException(SaveFailure.Unavailable) }
     }
     override suspend fun get(owner: String, id: String): PlaceState = read<PlaceState>(owner) { service.get(it, id) }.also { validate(it, id) }
     override suspend fun batch(owner: String, ids: List<String>): List<PlaceState> = read<PlaceStates>(owner) {

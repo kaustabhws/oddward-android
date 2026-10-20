@@ -40,6 +40,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,19 +71,31 @@ import com.oddward.core.designsystem.glass.GlassSurface
     Box(modifier) {
         MapIllustration(Modifier.fillMaxSize())
         place.images.firstOrNull()?.let { image ->
-            AsyncImage(ImageRequest.Builder(context).data(image.url).crossfade(if (ValueAnimator.areAnimatorsEnabled()) 180 else 0).build(),
+            val assetKey = remember(image.url) { com.oddward.app.offline.storageKey(image.url) }
+            val offlineFile = com.oddward.app.offline.LocalOffline.current?.state?.images?.get(assetKey)
+            AsyncImage(ImageRequest.Builder(context).data(offlineFile?.let { java.io.File(it) } ?: image.url).crossfade(if (ValueAnimator.areAnimatorsEnabled()) 180 else 0).build(),
                 contentDescription = place.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                 onSuccess = { loaded = true; onImageLoaded(true) }, onError = { loaded = false; onImageLoaded(false) })
         }
         if (showBadge && !loaded) PlaceBadge(stringResource(R.string.illustration), Modifier.align(Alignment.TopEnd).padding(16.dp))
     }
 }
+@Composable internal fun HomeHeading(modifier: Modifier = Modifier) {
+    Text(buildAnnotatedString {
+        append(stringResource(R.string.home_title_prefix))
+        withStyle(SpanStyle(color = C.Moss, fontStyle = FontStyle.Italic)) { append(stringResource(R.string.home_title_accent)) }
+        append(stringResource(R.string.home_title_suffix))
+    }, modifier.semantics { heading() }, fontFamily = Editorial, fontWeight = FontWeight.Medium,
+        fontSize = 30.sp, lineHeight = 34.sp, color = C.Ink)
+}
+
 @Composable fun HomeContent(state: DiscoveryState, model: DiscoveryViewModel, list: LazyListState, scroll: DockScrollConnection) {
     LazyColumn(Modifier.fillMaxSize().nestedScroll(scroll).testTag("home-feed"), state = list,
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 124.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Eyebrow(stringResource(R.string.discovery_eyebrow))
-            Heading(state.collection?.title ?: stringResource(R.string.home_title), Modifier.padding(top = 6.dp), 30)
+            if (state.collection != null) Heading(state.collection.title, Modifier.padding(top = 6.dp), 30)
+            else HomeHeading(Modifier.padding(top = 6.dp))
             Copy(state.collection?.summary ?: stringResource(R.string.home_body, state.localities.find { it.slug == state.locality }?.name ?: "Guwahati"), Modifier.padding(top = 8.dp))
             if (state.collection != null) TextAction(stringResource(R.string.back_home), model::closeCollection)
         }
@@ -166,7 +183,7 @@ import com.oddward.core.designsystem.glass.GlassSurface
     }), Modifier.padding(vertical = 12.dp))
     SolidButton(stringResource(R.string.retry), retry)
 }
-@Composable fun PlaceDetailScreen(state: DiscoveryState, model: DiscoveryViewModel, onVerify: () -> Unit = {}) {
+@Composable fun PlaceDetailScreen(state: DiscoveryState, model: DiscoveryViewModel, onVerify: () -> Unit = {}, onSignIn: () -> Unit = {}) {
     val place = state.detail
     val context = LocalContext.current; val uri = LocalUriHandler.current
     var gallery by remember(place?.id) { mutableStateOf(false) }
@@ -199,6 +216,9 @@ import com.oddward.core.designsystem.glass.GlassSurface
                         if (!saves.state.confirmed) { Copy(stringResource(R.string.save_check_session)); TextAction(stringResource(R.string.retry), onVerify) }
                         if (saves.state.entries[place.id]?.visited == true) TextAction(stringResource(R.string.save_visit_date), { visitDate = true }, enabled = saves.editable && place.id !in saves.state.pending)
                         SaveFeedback(onVerify)
+                        val lists = com.oddward.app.lists.LocalPrivateLists.current
+                        if (lists != null) TextAction(stringResource(if (lists.owner == null) R.string.lists_guest_action else R.string.lists_add_to),
+                            { if (lists.owner == null) onSignIn() else lists.model.picker(place) }, enabled = lists.owner == null || lists.editable)
                     }
                     if (state.detailLoading) LoadingMessage() else {
                     if (place.images.isNotEmpty()) TextAction(stringResource(R.string.view_photos), { gallery = true })
@@ -240,7 +260,8 @@ import com.oddward.core.designsystem.glass.GlassSurface
             .padding(20.dp).testTag("detail-top-row"), verticalAlignment = Alignment.CenterVertically) {
             GlassBack(model::closePlace, Modifier.testTag("detail-back"))
             Spacer(Modifier.weight(1f))
-            if (place != null && !imageLoaded) PlaceBadge(stringResource(R.string.illustration), Modifier.testTag("detail-illustration"))
+            if (place != null && !imageLoaded) PlaceBadge(stringResource(R.string.illustration), Modifier.testTag("detail-illustration").padding(end = 8.dp))
+            if (place != null) com.oddward.app.lists.ListHeart(place, onSignIn)
         }
         if (place != null && !state.detailLoading) ExtendedFloatingActionButton(
             onClick = {
